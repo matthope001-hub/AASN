@@ -70,6 +70,7 @@
       <h2>BOXES <small id="bx-sub">EDIT ONLY WHILE SIGN-UPS ARE CLOSED</small></h2>
       <div id="ed" hidden style="border:1px solid var(--g-line);border-radius:6px;padding:12px;margin-bottom:12px">
         <p class="msg ok" id="ed-title"></p>
+        <div class="row" id="ed-sb-row" hidden style="margin-bottom:8px"><select id="ed-sb" class="grow" style="min-height:40px;background:var(--bg);color:var(--text);border:1px solid var(--border-2);border-radius:4px"></select></div>
         <div class="row">
           <input type="text" id="ed-name" class="grow" placeholder="Name">
           <input type="date" id="ed-dob" title="Birth date">
@@ -145,10 +146,10 @@
   }
 
 
-  let BX = [], ED = null;
+  let BX = [], ED = null, SB = [];
   async function loadBoxes() {
     const r = await api('boxes'); if (!r.success) return;
-    BX = r.boxes;
+    BX = r.boxes; SB = r.standby || [];
     $('bx-sub').textContent = r.open ? 'LOCKED — SIGN-UPS ARE OPEN' : 'EDIT ONLY WHILE SIGN-UPS ARE CLOSED · EVERY BOX STAYS AT 10';
     $('bx').innerHTML = BX.map((b, bi) => `<details><summary><b>${esc(b.name)}</b> <span class="small">(${b.options.length})</span></summary><table><tbody>` +
       b.options.map((o, oi) => `<tr><td><b>${esc(o.name)}</b><br><span class="small">${esc(o.dob || '?')} · ${esc(o.details || '')}</span></td><td class="row">` +
@@ -162,6 +163,10 @@
       $('ed-dob').value = swap ? '' : (o.dob || ''); $('ed-wiki').value = swap ? '' : (o.wiki || '');
       $('ed-notes').value = swap ? '' : (o.details || ''); $('ed-black').checked = !swap && !!o.black;
       $('ed-row').hidden = !(swap && b.slug === 'death_row'); $('ed-date').value = ''; $('ed-state').value = '';
+      const sb = SB.filter(x => x.slug === b.slug);
+      $('ed-sb-row').hidden = !swap || !sb.length;
+      $('ed-sb').innerHTML = '<option value="">— Pick from standby list (optional) —</option>' + sb.map((x, i) => `<option value="${i}">${esc(x.name)} (born ${esc(x.dob)}) — ${esc(x.details)}</option>`).join('');
+      $('ed-sb').onchange = () => { const x = sb[Number($('ed-sb').value)]; if (!x) return; $('ed-name').value = x.name; $('ed-dob').value = x.dob; $('ed-wiki').value = x.wiki || ''; $('ed-notes').value = x.details || ''; $('ed-black').checked = !!x.black; };
       $('ed').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   }

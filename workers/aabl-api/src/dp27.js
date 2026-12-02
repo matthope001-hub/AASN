@@ -266,7 +266,9 @@ async function admin(env, ctx, deps, body) {
     if (body.action === 'boxes') {
       const cats = await all('SELECT slug, name FROM categories ORDER BY sort');
       const rows = await all('SELECT o.slug, c.name, c.dob, c.details, c.wiki, c.black FROM category_options o JOIN celebs c ON c.name = o.celeb ORDER BY o.rowid');
-      return { success: true, open: c.open, boxes: cats.filter(x => !['write_in', 'death_row_2'].includes(x.slug)).map(x => ({ slug: x.slug, name: x.name, options: rows.filter(r => r.slug === x.slug) })) };
+      await DB.prepare('CREATE TABLE IF NOT EXISTS standby(slug TEXT, name TEXT PRIMARY KEY, dob TEXT, wiki TEXT, details TEXT, black INTEGER DEFAULT 0)').run();
+      const standby = await all('SELECT * FROM standby ORDER BY slug, name');
+      return { success: true, open: c.open, standby, boxes: cats.filter(x => !['write_in', 'death_row_2'].includes(x.slug)).map(x => ({ slug: x.slug, name: x.name, options: rows.filter(r => r.slug === x.slug) })) };
     }
     const clean = v => String(v ?? '').trim();
     const dob = clean(body.dob), notes = clean(body.notes).slice(0, 400), wiki = clean(body.wiki), black = body.black ? 1 : 0;
@@ -298,6 +300,7 @@ async function admin(env, ctx, deps, body) {
       stmts.push(DB.prepare('DELETE FROM death_row WHERE name = ?').bind(out),
         DB.prepare('INSERT OR REPLACE INTO death_row (name, dob, dod, expected, new_date, state, ref, notes) VALUES (?, ?, NULL, ?, NULL, ?, ?, NULL)').bind(name, dob, date, state, wiki || null));
     }
+    stmts.push(DB.prepare('DELETE FROM standby WHERE lower(name) = lower(?)').bind(name));
     await DB.batch(stmts);
     return { success: true };
   }
