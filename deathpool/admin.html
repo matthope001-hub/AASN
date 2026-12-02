@@ -74,6 +74,7 @@
         <datalist id="celeb-list"></datalist>
         <input type="date" id="dod">
         <input type="number" id="ov" step="any" placeholder="Override total (optional)">
+        <label class="small" title="Death Row picks only count if lawfully executed"><input type="checkbox" id="exec"> Executed (Death Row only)</label>
       </div>
       <p class="small" id="cs-info" style="margin-top:8px"></p>
       <div class="bon" id="bon"></div>
@@ -284,7 +285,7 @@
     const m = $('save-msg');
     m.className = 'msg'; m.textContent = 'Saving…';
     const r = await api('death', {
-      celeb: $('cs').value.trim(), dod: $('dod').value, override: $('ov').value,
+      celeb: $('cs').value.trim(), dod: $('dod').value, override: $('ov').value, executed: $('exec').checked,
       bonuses: [...document.querySelectorAll('#bon input:checked')].map(i => i.value)
     });
     if (!r.success) { m.className = 'msg err'; m.textContent = r.error || 'Could not save.'; return; }
@@ -337,6 +338,6 @@
   if (PW) unlock();
 })();
 </script>
-<script src="../shared/version.js?v=14" defer></script>
+<script src="../shared/version.js?v=15" defer></script>
 </body>
 </html>

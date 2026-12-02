@@ -173,7 +173,7 @@
 
 <script src="../shared/config.js"></script>
 <script src="../shared/auth.js?v=4"></script>
-<script src="../shared/version.js?v=14" defer></script>
+<script src="../shared/version.js?v=15" defer></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -247,12 +247,21 @@
       `<button type="button" class="flip" data-flip="${i}" aria-label="Flip ${esc(o.name)}"><span>${FLIP}</span></button></div></div>`;
   }
 
+  // Approved write-in: show their Wikipedia photo if Matt added a link.
+  function approvedBody() {
+    const t = wikiTitle(cur && cur.writeInWiki), img = t && photos.get(t);
+    if (t && !photos.has(t)) { photos.set(t, ''); fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t)).then(r => r.ok ? r.json() : null)
+      .then(j => { if (j && j.thumbnail) { photos.set(t, j.thumbnail.source); if (step === B.boxes.length) draw(); } }).catch(() => {}); }
+    return img ? `<div class="ph" style="position:absolute;inset:0"><img src="${esc(img)}" alt="" referrerpolicy="no-referrer"></div><span class="cred">Photo: Wikipedia</span>`
+      : '<p style="margin:0;font-weight:600">Approved</p><p class="note" style="margin:0">It counts like any other pick.</p>';
+  }
+
   function writeInStep() {
     const v = P.writeIn || '', st = cur && cur.writeIn === v ? (cur.writeInStatus || 'pending') : (v ? 'pending' : '');
     const tp = !v ? 'Celebrity write-in' : st === 'approved' ? 'Write-in, approved' : st === 'rejected' ? 'Write-in, rejected' : 'Write-in, waiting for approval';
     const body = !v ? '<p class="note" style="margin:0">Optional. Type a name to add one.</p>'
       : st === 'rejected' ? '<p style="margin:0;font-weight:600">Matt rejected this one</p><p class="note" style="margin:0">Pick someone else before Jan 14, or clear it.</p>'
-      : st === 'approved' ? '<p style="margin:0;font-weight:600">Approved</p><p class="note" style="margin:0">It counts like any other pick.</p>'
+      : st === 'approved' ? approvedBody()
       : '<svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#FFB800" stroke-width="1.8" fill="none"/><path d="M12 7v5l3 2" stroke="#FFB800" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><p style="margin:0;font-weight:600">Matt checks every write-in</p><p class="note" style="margin:0">You’ll get an email if it’s rejected, so you can pick again before Jan 14.</p>';
     return `<div class="wi"><div class="slab${v ? (st === 'rejected' ? ' dead' : st === 'approved' ? ' sel' : ' wip') : ''}"><div class="lbl"><div style="flex:1;min-width:0"><p class="tp">${esc(tp)}</p>` +
       `<p class="nm lnm">${esc(v || 'Your write-in')}</p></div><p class="nm lag">—<small>Age</small></p></div><div class="win"><div class="pend">${body}</div></div></div>` +

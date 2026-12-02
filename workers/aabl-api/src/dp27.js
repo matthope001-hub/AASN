@@ -65,10 +65,24 @@ async function boxes(DB) {
     .map(c => ({ slug: c.slug, name: c.slug === 'death_row' ? 'Death Row (pick 2)' : c.name, descr: c.descr || '', options: by[c.slug] || [] }));
 }
 
+// After the lock, every approved write-in (with a birth date on file) becomes a real 'write_in' pick,
+// so the death watch checks it and it scores like any other pick. Safe to run any time.
+async function syncWriteIns(DB) {
+  const c = await cfg(DB);
+  if (!c.locked) return 0;
+  const ps = (await DB.prepare("SELECT p.id, p.write_in FROM players p JOIN celebs c ON c.name = p.write_in WHERE p.write_in_status = 'approved' AND c.dob IS NOT NULL").all()).results;
+  const stmts = [DB.prepare("DELETE FROM picks WHERE category = 'write_in' AND player_id NOT IN (SELECT id FROM players WHERE write_in_status = 'approved')")];
+  for (const p of ps) stmts.push(
+    DB.prepare("DELETE FROM picks WHERE player_id = ? AND category = 'write_in' AND celeb <> ?").bind(p.id, p.write_in),
+    DB.prepare("INSERT INTO picks (player_id, category, celeb) SELECT ?, 'write_in', ? WHERE NOT EXISTS (SELECT 1 FROM picks WHERE player_id = ? AND category = 'write_in')").bind(p.id, p.write_in, p.id));
+  await DB.batch(stmts);
+  return ps.length;
+}
+
 async function entriesFor(DB, emails) {
   if (!emails.length) return [];
   const ph = emails.map(() => '?').join(',');
-  const players = (await DB.prepare(`SELECT * FROM players WHERE lower(email) IN (${ph}) ORDER BY id`).bind(...emails).all()).results;
+  const players = (await DB.prepare(`SELECT p.*, c.wiki AS write_in_wiki FROM players p LEFT JOIN celebs c ON c.name = p.write_in WHERE lower(p.email) IN (${ph}) ORDER BY p.id`).bind(...emails).all()).results;
   if (!players.length) return [];
   const ids = players.map(p => p.id);
   const picks = (await DB.prepare(`SELECT player_id, category, celeb FROM picks WHERE player_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
@@ -77,7 +91,7 @@ async function entriesFor(DB, emails) {
     const mine = picks.filter(k => k.player_id === p.id);
     return {
       id: p.id, cemetery: p.cemetery, name: p.name, phone: p.phone, email: p.email, paid: !!p.paid,
-      writeIn: p.write_in || '', writeInStatus: p.write_in_status || '',
+      writeIn: p.write_in || '', writeInStatus: p.write_in_status || '', writeInWiki: p.write_in_wiki || '',
       picks: Object.fromEntries(mine.map(k => [k.category, k.celeb])),
       needsRepick: mine.filter(k => dead.has(k.celeb)).map(k => k.category)
     };
@@ -165,6 +179,7 @@ async function save(env, deps, body) {
     DB.prepare('DELETE FROM picks WHERE player_id = ?').bind(pid),
     ...out.map(([cat, celeb]) => DB.prepare('INSERT INTO picks (player_id, category, celeb) VALUES (?, ?, ?)').bind(pid, cat, celeb))
   ]);
+  await syncWriteIns(DB); // admin edits after the lock keep the write-in pick
 
   // Email a copy of the picks.
   if (env.GMAIL_FROM) {
@@ -250,7 +265,19 @@ async function admin(env, ctx, deps, body) {
     const status = body.status === 'approved' ? 'approved' : 'rejected';
     const p = await DB.prepare('SELECT * FROM players WHERE id = ?').bind(Number(body.id)).first();
     if (!p || !p.write_in) return { success: false, error: 'No write-in on that cemetery.' };
+    if (status === 'approved') {
+      // Approving adds the write-in to the pool data (not to any box) so it can be watched and scored.
+      const dob = String(body.dob || '').trim(), wiki = String(body.wiki || '').trim();
+      const have = await DB.prepare('SELECT dob FROM celebs WHERE name = ?').bind(p.write_in).first();
+      if (!dob && !(have && have.dob)) return { success: false, error: 'Enter the birth date (YYYY-MM-DD) to approve.' };
+      if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return { success: false, error: 'Birth date must be YYYY-MM-DD.' };
+      if (wiki && !/^https?:\/\//.test(wiki)) return { success: false, error: 'Wikipedia link must start with https://' };
+      if (ageOn(dob || have.dob, '2027-01-01') >= 100) return { success: false, error: 'Write-ins must be under 100 on Jan 1, 2027.' };
+      await DB.prepare("INSERT INTO celebs (name, dob, black, category, wiki, details) VALUES (?, ?, ?, 'Celebrity Write In', ?, 'Write-in') ON CONFLICT(name) DO UPDATE SET dob = COALESCE(excluded.dob, celebs.dob), wiki = COALESCE(excluded.wiki, celebs.wiki), black = excluded.black")
+        .bind(p.write_in, dob || null, body.black ? 1 : 0, wiki || null).run();
+    }
     await DB.prepare('UPDATE players SET write_in_status = ? WHERE id = ?').bind(status, p.id).run();
+    await syncWriteIns(DB);
     if (env.GMAIL_FROM) {
       const ok = status === 'approved';
       const text = ok ? `Your Death Pool 2027 write-in "${p.write_in}" for ${p.cemetery} has been approved.`
@@ -389,6 +416,7 @@ export async function dp27Route(request, env, ctx, url, deps) {
 export async function dp27Reminder(env, deps, tick) {
   if (!env.DB27) return;
   await ensure(env.DB27);
+  await syncWriteIns(env.DB27); // after the lock: approved write-ins become real picks
   const c = await cfg(env.DB27);
   const lock = Date.parse(c.lock), t = tick.getTime();
   if (c.REMINDER_SENT === 'TRUE' || t < lock - 2 * 864e5 || t >= lock) return;

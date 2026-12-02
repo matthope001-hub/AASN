@@ -156,7 +156,15 @@
     document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => record(b.dataset.rec, b.dataset.dod));
     document.querySelectorAll('[data-dis]').forEach(b => b.onclick = async () => { await api('dismiss', { celeb: b.dataset.dis }); load(); });
     document.querySelectorAll('[data-undo]').forEach(b => b.onclick = async () => { if (confirm('Undo the death of ' + b.dataset.undo + '? (Emails already sent are not taken back.)')) { await api('unprelock', { celeb: b.dataset.undo }); load(); } });
-    document.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { await api('writein', { id: b.dataset.ok, status: 'approved' }); load(); });
+    document.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
+      // Approving needs the birth date (for scoring) and ideally the Wikipedia link (death watch + photo).
+      const dob = prompt('Birth date (YYYY-MM-DD):'); if (dob === null) return;
+      const wiki = prompt('Wikipedia link (https://en.wikipedia.org/wiki/...):') ?? ''; 
+      const black = confirm('Is this celebrity Black? (for the Black History Month bonus)\nOK = yes, Cancel = no');
+      const r = await api('writein', { id: b.dataset.ok, status: 'approved', dob: dob.trim(), wiki: wiki.trim(), black });
+      if (!r.success) alert(r.error || 'Could not approve.');
+      load();
+    });
     document.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { const note = prompt('Reason (sent to the player, optional):') ?? null; if (note === null) return; await api('writein', { id: b.dataset.no, status: 'rejected', note }); load(); });
   }
 
@@ -216,6 +224,6 @@
   if (PW) load();
 })();
 </script>
-<script src="../shared/version.js?v=14" defer></script>
+<script src="../shared/version.js?v=15" defer></script>
 </body>
 </html>
