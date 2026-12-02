@@ -17,6 +17,7 @@
 
 import { aaflOutbox, aaflSync, aaflReminders } from './aafl.js';
 import { aablJobs } from './aabl-jobs.js';
+import { dp27Route, dp27Reminder, dp27BeforeLock } from './dp27.js';
 
 const VERSION = '2026-10-23';
 const TOTAL_BOXES = 21;
@@ -80,6 +81,7 @@ export default {
         return json(request, env, await deathPoolAdmin(env, ctx, body));
       } catch (err) { console.log('Death Pool admin failed: ' + (err && err.stack || err)); return json(request, env, { success: false, error: 'Something went wrong: ' + (err && err.message || err) }, 500); }
     }
+    if (url.pathname.startsWith('/dp27/')) return dp27Route(request, env, ctx, url, dp27Deps(env));
     if (url.pathname === '/deathpool/data') {
       try { return await deathPoolData(request, env, ctx); }
       catch (err) { console.log('Death Pool data failed: ' + (err && err.stack || err)); return json(request, env, { success: false }, 502); }
@@ -125,6 +127,9 @@ export default {
       ctx.waitUntil(aablJobs(env, tick, (to, subject, text, html) => gmailSend(env, to, subject, text, html)).catch(err => console.log('AABL jobs failed: ' + (err && err.stack || err))));
       // Death Pool: check Wikipedia/Wikidata for deaths every 3 hours (at :37).
       if (tick.getUTCMinutes() === 37 && tick.getUTCHours() % 3 === 0) ctx.waitUntil(deathPoolWatch(env).catch(err => console.log('Death Pool watch failed: ' + (err && err.stack || err))));
+      // Death Pool 2027: until picks lock, watch the 2027 boxes for deaths (at :52) and send the 2-day re-pick reminder (hourly at :47).
+      if (tick.getUTCMinutes() === 52 && tick.getUTCHours() % 3 === 0) ctx.waitUntil(dp27BeforeLock(env).then(b => b && deathPoolWatch(dp27Env(env))).catch(err => console.log('DP27 watch failed: ' + (err && err.stack || err))));
+      if (tick.getUTCMinutes() === 47) ctx.waitUntil(dp27Reminder(env, dp27Deps(env), tick).catch(err => console.log('DP27 reminder failed: ' + (err && err.stack || err))));
       // Health news every 2 hours (at :07); database check daily at 11:07 UTC (6:07am Eastern).
       if (tick.getUTCMinutes() === 7 && tick.getUTCHours() % 2 === 0) ctx.waitUntil(deathPoolNews(env).catch(err => console.log('Death Pool news failed: ' + (err && err.stack || err))));
       if (tick.getUTCMinutes() === 17 && tick.getUTCHours() === 11) ctx.waitUntil(deathPoolHealth(env).catch(err => console.log('Death Pool health failed: ' + (err && err.stack || err))));
@@ -944,7 +949,7 @@ async function deathPoolSettlement(env, save) {
 async function deathPoolWatch(env) {
   if (!env.DB) return { checked: 0, found: [] };
   const DB = env.DB, UA = { 'User-Agent': 'AASN-DeathPool/1.0 (https://aasn.theaahl.ca/deathpool/)' };
-  const start = ((await DB.prepare("SELECT value FROM config WHERE key = 'POOL_START'").first()) || {}).value
+  const start = ((await DB.prepare("SELECT value FROM config WHERE key = 'WATCH_FROM'").first()) || (await DB.prepare("SELECT value FROM config WHERE key = 'POOL_START'").first()) || {}).value
     || new Date().getUTCFullYear() + '-01-01';
   const celebs = (await DB.prepare(`SELECT c.name, c.wiki FROM celebs c
       WHERE NOT EXISTS (SELECT 1 FROM deaths d WHERE d.celeb = c.name)
@@ -1001,11 +1006,11 @@ async function deathPoolWatch(env) {
   if (found.length && env.GMAIL_FROM) {
     const to = dpRecipients(env);
     const lines = found.map(f => `${f.celeb} - died ${f.dod}` + (f.headline ? ` (TMZ: ${f.headline})` : ''));
-    const link = (env.SITE_URL || 'https://aasn.theaahl.ca') + '/deathpool/admin.html';
-    const html = '<p>Possible Death Pool deaths found on Wikipedia/Wikidata:</p><ul>' +
+    const link = env.DP_ADMIN_URL || (env.SITE_URL || 'https://aasn.theaahl.ca') + '/deathpool/admin.html';
+    const html = '<p>Possible ' + (env.DP_LABEL || 'Death Pool') + ' deaths found on Wikipedia/Wikidata:</p><ul>' +
       found.map(f => `<li><b>${dpEsc(f.celeb)}</b> - died ${f.dod} (<a href="${dpEsc(f.source)}">${f.headline ? 'TMZ: ' + dpEsc(f.headline) : 'source'}</a>)</li>`).join('') +
       `</ul><p>Verify and record them on the <a href="${link}">Death Pool admin page</a>.</p>`;
-    await gmailSend(env, to, `Death Pool: ${found.length} possible death${found.length > 1 ? 's' : ''}`, lines.join('\n') + '\n\nRecord them at ' + link, html)
+    await gmailSend(env, to, `${env.DP_LABEL || 'Death Pool'}: ${found.length} possible death${found.length > 1 ? 's' : ''}`, lines.join('\n') + '\n\nRecord them at ' + link, html)
       .catch(e => console.log('Death Pool watch email: ' + e));
   }
   return { checked: celebs.length, matched: matchedNames.size, found };
@@ -1177,6 +1182,14 @@ async function deathPoolAdmin(env, ctx, body) {
 
   return { success: false, error: 'Unknown action.' };
 }
+
+// Death Pool 2027 helpers: the 2027 database stands in for DB, so shared code (the death watch) works on it unchanged.
+const dp27Env = env => ({ ...env, DB: env.DB27, DP_ADMIN_URL: (env.SITE_URL || 'https://aasn.theaahl.ca') + '/deathpool/admin2027.html', DP_LABEL: 'Death Pool 2027' });
+const dp27Deps = env => ({
+  json, verifyUser, gmailSend, safeEqual,
+  isAdminEmail: async emails => { for (const e of emails) if (DP_ADMIN_HASHES.includes(await sha256Hex(e))) return true; return false; },
+  watch: () => deathPoolWatch(dp27Env(env))
+});
 
 // POST /deathpool/me {accessToken} -> the cemeteries owned by the signed-in email(s).
 const DP_ADMIN_HASHES = ['151d5c340cdf9463eb6a300de214c14dcbd2d6924ecae1711be2c870147b36f8', '4f6a82e70c1b2065606d552344f2606a9cc793196633b9d76b360900a1d52514'];

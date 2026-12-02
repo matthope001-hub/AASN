@@ -18,6 +18,12 @@ binding = "DB"
 database_name = "deathpool"
 database_id = "04f67ba6-cde9-4544-9bc3-241d85f9b04f"
 
+# Death Pool 2027 (its own database; 2026 above stays as the archive).
+[[d1_databases]]
+binding = "DB27"
+database_name = "deathpool-2027"
+database_id = "7cf98758-4cb6-450c-96c0-e0f5213c4751"
+
 [observability]
 enabled = true
 

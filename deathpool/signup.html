@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Death Pool 2027 Sign-Up — AASN</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07110A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.5' fill='%2307110A' stroke='%238BE37A' stroke-width='1.5'/%3E%3Cpath d='M3.5 12.5h4l1.6-3.2 2.4 6.4 2-8 1.8 4.8h5.2' fill='none' stroke='%238BE37A' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dp.css?v=11">
+<style>
+  .su { display: grid; gap: 16px; padding: 18px 0 48px; }
+  .su .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .su input[type=text], .su input[type=tel] { min-height: 42px; padding: 0 12px; background: var(--bg); border: 1px solid var(--border-2);
+    border-radius: 4px; color: var(--text); font-size: 15px; flex: 1 1 220px; }
+  .su label.f { display: grid; gap: 4px; flex: 1 1 220px; font-family: var(--mono); font-size: 11px; color: var(--text-2); letter-spacing: 1px; }
+  .su .go { min-height: 42px; padding: 0 18px; background: var(--g); color: #07110A; border: 0; border-radius: 4px; font-family: var(--display);
+    font-weight: 800; letter-spacing: 1px; font-size: 16px; cursor: pointer; }
+  .su .go.ghost { background: transparent; color: var(--g); border: 1px solid var(--g-line); }
+  .su .go[disabled] { opacity: .5; cursor: wait; }
+  .su .msg { font-family: var(--mono); font-size: 13px; min-height: 1em; }
+  .su .msg.err { color: #FF7A6B; } .su .msg.ok { color: var(--g); }
+  .su .tabs2 { display: flex; gap: 6px; flex-wrap: wrap; }
+  .su .tabs2 button { min-height: 34px; padding: 0 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border-2); border-radius: 4px; cursor: pointer; font-family: var(--mono); font-size: 13px; }
+  .su .tabs2 button.on { border-color: var(--g); color: var(--g); }
+  .boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .bx { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
+  .bx.bad { border-color: #FF7A6B; }
+  .bx h3 { font-family: var(--display); font-size: 17px; letter-spacing: .5px; margin: 0 0 8px; color: var(--g); }
+  .bx h3 small { color: var(--text-2); font-family: var(--mono); font-size: 11px; margin-left: 6px; }
+  .opt { display: grid; grid-template-columns: 20px 1fr auto; gap: 2px 8px; align-items: start; padding: 6px 4px; border-radius: 4px; cursor: pointer; }
+  .opt:hover { background: rgba(139,227,122,.06); }
+  .opt input { margin-top: 3px; accent-color: #8BE37A; }
+  .opt b { font-weight: 600; } .opt .ag { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+  .opt .nt { grid-column: 2 / 4; font-size: 12px; color: var(--text-2); line-height: 1.35; }
+  .opt.dead { opacity: .45; cursor: not-allowed; } .opt.dead b { text-decoration: line-through; }
+  .tag { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--g-line); color: var(--g); }
+  .tag.warn { border-color: #6b5a1e; color: #F2C14E; } .tag.bad { border-color: #4A1E1E; color: #FF7A6B; }
+  .note { font-size: 14px; color: var(--text-2); line-height: 1.5; }
+  .stick { position: sticky; bottom: 0; background: var(--panel, #0B0D10); border-top: 1px solid var(--border); padding: 12px 0; z-index: 5; }
+</style>
+<script src="../shared/switcher.js" data-pool="dp" defer></script>
+</head>
+<body>
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a href="./" class="brand" aria-label="Back to Death Pool">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#07110A" stroke="#8BE37A" stroke-width="1.5"/><path d="M3.5 12.5h4l1.6-3.2 2.4 6.4 2-8 1.8 4.8h5.2" fill="none" stroke="#8BE37A" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <div><b>DEATH POOL 2027</b><span>SIGN-UP &amp; PICKS</span></div>
+    </a>
+    <button type="button" class="signin dp-signin">SIGN IN</button>
+  </div>
+</header>
+
+<main class="wrap su">
+  <section class="panel">
+    <h2>2027 CELEBRITY DEATH POOL <small id="st"></small></h2>
+    <p class="note">$20 per cemetery (as many as you like) · e-transfer to matt.hope@rocketmail.com, security answer <b>DEATHPOOL</b> · picks lock and the pool starts
+      <b>Jan 14, 2027 at 11:59 pm Eastern</b>. Pick one celeb in every box, 2 on Death Row, plus an optional write-in. You can change your picks until the lock.
+      Everyone's picks stay hidden until then. Read the <a href="./#rules">rules</a> first.</p>
+  </section>
+
+  <section class="panel" id="signin-box" hidden>
+    <h2>SIGN IN TO ENTER</h2>
+    <p class="note">Use the AASN sign-in (Google, Outlook, Yahoo or an emailed link). Your picks are saved to that email.</p>
+    <div class="row"><button type="button" class="go signin">SIGN IN</button></div>
+  </section>
+
+  <section class="panel" id="mine" hidden>
+    <h2>MY CEMETERIES <small id="me-email"></small></h2>
+    <div class="tabs2" id="tabs"></div>
+  </section>
+
+  <form id="form" hidden autocomplete="off">
+    <section class="panel">
+      <h2 id="f-title">NEW CEMETERY</h2>
+      <div class="row">
+        <label class="f">CEMETERY NAME<input type="text" id="cemetery" maxlength="60" required></label>
+        <label class="f">YOUR NAME<input type="text" id="name" maxlength="80" required></label>
+        <label class="f">PHONE (###-###-####)<input type="tel" id="phone" maxlength="30" required></label>
+        <label class="f" id="email-wrap" hidden>EMAIL (ADMIN ONLY)<input type="text" id="email" maxlength="120"></label>
+      </div>
+      <p class="msg" id="paid-line"></p>
+    </section>
+    <div class="boxes" id="boxes"></div>
+    <section class="panel">
+      <h2>CELEBRITY WRITE-IN <small>OPTIONAL</small></h2>
+      <p class="note">Any living celebrity under 100 on Jan 1, 2027 who isn't already in a box. It stays pending until Matt approves it.</p>
+      <div class="row"><input type="text" id="writein" maxlength="80" placeholder="Celebrity name"><span id="wi-status"></span></div>
+    </section>
+    <div class="stick"><div class="row"><button type="submit" class="go" id="save">SAVE MY PICKS</button><span class="msg" id="msg"></span></div></div>
+  </form>
+</main>
+
+<footer class="wrap ftr"><span>DEATH POOL 2027 · AN AASN POOL</span></footer>
+
+<script src="../shared/config.js"></script>
+<script src="../shared/auth.js?v=4"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let B = null, ME = null, cur = null; // cur: entry being edited (null = new)
+  const post = async (path, body) => {
+    const r = await fetch(AASN_API_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return r.json().catch(() => ({ success: false, error: 'Bad response (' + r.status + ')' }));
+  };
+  const token = () => window.aasnAuth ? aasnAuth.accessToken().catch(() => null) : null;
+
+  function renderBoxes(e) {
+    const picks = (e && e.picks) || {}, need = new Set((e && e.needsRepick) || []);
+    $('boxes').innerHTML = B.boxes.map(b => {
+      const row = b.slug === 'death_row';
+      const chosen = row ? [picks.death_row, picks.death_row_2] : [picks[b.slug]];
+      const bad = row ? (need.has('death_row') || need.has('death_row_2')) : need.has(b.slug);
+      return `<section class="bx${bad ? ' bad' : ''}" data-slug="${b.slug}"><h3>${esc(b.name)}${bad ? ' <span class="tag bad">NEEDS A NEW PICK</span>' : ''}</h3>` +
+        b.options.map(o => {
+          const dead = !!o.died, on = chosen.includes(o.name);
+          const info = row ? `${esc(o.state || '')} · ${o.date ? new Date(o.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''} · age ${o.age ?? '?'}` : 'age ' + (o.age ?? '?');
+          return `<label class="opt${dead ? ' dead' : ''}"><input type="${row ? 'checkbox' : 'radio'}" name="${b.slug}" value="${esc(o.name)}"${on && !dead ? ' checked' : ''}${dead ? ' disabled' : ''}>` +
+            `<b>${esc(o.name)}</b><span class="ag">${dead ? 'DIED ' + esc(o.died) : info}</span><span class="nt">${esc(o.notes)}</span></label>`;
+        }).join('') + '</section>';
+    }).join('');
+    document.querySelectorAll('[data-slug=death_row] input').forEach(i => i.onchange = () => {
+      const on = [...document.querySelectorAll('[data-slug=death_row] input:checked')];
+      if (on.length > 2) { i.checked = false; msg('Pick only 2 Death Row inmates.', 'err'); }
+    });
+  }
+
+  function msg(t, cls) { $('msg').className = 'msg ' + (cls || ''); $('msg').textContent = t || ''; }
+
+  function edit(e) {
+    cur = e || null;
+    $('form').hidden = false;
+    $('f-title').textContent = e ? 'EDIT ' + e.cemetery.toUpperCase() : 'NEW CEMETERY';
+    $('cemetery').value = e ? e.cemetery : '';
+    $('name').value = e ? e.name : '';
+    $('phone').value = e ? e.phone : '';
+    $('email').value = e ? e.email : '';
+    $('writein').value = e ? e.writeIn : '';
+    $('wi-status').innerHTML = e && e.writeIn ? `<span class="tag${e.writeInStatus === 'approved' ? '' : e.writeInStatus === 'rejected' ? ' bad' : ' warn'}">${esc((e.writeInStatus || 'pending').toUpperCase())}</span>` : '';
+    $('paid-line').textContent = e ? (e.paid ? 'Paid ✓' : 'Not paid yet — $20 due by Jan 14.') : '';
+    renderBoxes(e);
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', String(b.dataset.id) === String(e ? e.id : 'new')));
+    const locked = B.locked && !(ME && ME.admin), closed = !B.open && !(ME && ME.admin);
+    $('save').disabled = locked || closed;
+    msg(locked ? 'Picks are locked.' : closed ? 'Sign-ups are not open yet. You can look at the boxes now.' : (e && e.needsRepick.length ? 'One of your picks died before the start. Pick someone else in the red box(es).' : ''), locked || closed || (e && e.needsRepick.length) ? 'err' : '');
+  }
+
+  function renderMine() {
+    const list = (ME && ME.entries) || [];
+    $('mine').hidden = !ME;
+    $('me-email').textContent = ME ? ME.emails.join(', ') : '';
+    $('tabs').innerHTML = list.map(e => `<button type="button" data-id="${e.id}">${esc(e.cemetery)}${e.needsRepick.length ? ' ⚠' : ''}</button>`).join('') +
+      '<button type="button" data-id="new">+ NEW CEMETERY</button>';
+    $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => edit(list.find(e => String(e.id) === b.dataset.id)));
+    $('email-wrap').hidden = !(ME && ME.admin);
+    edit(cur ? list.find(e => e.id === cur.id) : list[0]);
+  }
+
+  async function loadMe() {
+    const t = await token();
+    $('signin-box').hidden = !!t;
+    if (!t) { ME = null; $('mine').hidden = true; $('form').hidden = false; edit(null); $('save').disabled = true; msg('Sign in to save picks.', 'err'); return; }
+    const r = await post('/dp27/me', { accessToken: t });
+    ME = r.success ? r : null;
+    if (!ME) { msg(r.error || 'Could not load your cemeteries.', 'err'); return; }
+    renderMine();
+  }
+
+  $('form').onsubmit = async ev => {
+    ev.preventDefault();
+    const picks = {};
+    B.boxes.forEach(b => {
+      if (b.slug === 'death_row') {
+        const on = [...document.querySelectorAll('[data-slug=death_row] input:checked')].map(i => i.value);
+        picks.death_row = on[0] || ''; picks.death_row_2 = on[1] || '';
+      } else { const i = document.querySelector(`[data-slug="${b.slug}"] input:checked`); picks[b.slug] = i ? i.value : ''; }
+    });
+    const missing = B.boxes.filter(b => b.slug === 'death_row' ? !(picks.death_row && picks.death_row_2) : !picks[b.slug]);
+    document.querySelectorAll('.bx').forEach(x => x.classList.toggle('bad', missing.some(m => m.slug === x.dataset.slug)));
+    if (missing.length) { msg('Still to pick: ' + missing.map(m => m.name).join(', '), 'err'); missing[0] && document.querySelector(`[data-slug="${missing[0].slug}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    $('save').disabled = true; msg('Saving…');
+    const r = await post('/dp27/save', { accessToken: await token(), id: cur ? cur.id : null, cemetery: $('cemetery').value, name: $('name').value,
+      phone: $('phone').value, email: ME && ME.admin ? $('email').value : undefined, picks, writeIn: $('writein').value });
+    $('save').disabled = false;
+    if (!r.success) { msg(r.error || 'Could not save.', 'err'); return; }
+    cur = { id: r.id };
+    await loadMe();
+    msg((r.created ? 'Cemetery created!' : 'Picks saved!') + ' A copy is on its way to your email.', 'ok');
+  };
+
+  (async () => {
+    const r = await fetch(AASN_API_URL + '/dp27/boxes').then(x => x.json()).catch(() => ({ success: false }));
+    if (!r.success) { $('st').textContent = 'COULD NOT LOAD'; return; }
+    B = r;
+    $('st').textContent = r.locked ? 'PICKS LOCKED' : r.open ? 'SIGN-UPS OPEN' : 'SIGN-UPS NOT OPEN YET';
+    await loadMe();
+    if (window.aasnAuth) aasnAuth.onChange(() => { cur = null; loadMe(); });
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Death Pool 2027 Admin — AASN</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07110A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dp.css?v=11">
+<style>
+  .adm { display: grid; gap: 16px; padding: 18px 0 48px; }
+  .adm .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .adm input[type=text], .adm input[type=password], .adm input[type=date] { min-height: 40px; padding: 0 12px; background: var(--bg);
+    border: 1px solid var(--border-2); border-radius: 4px; color: var(--text); font-family: var(--mono); font-size: 13px; }
+  .adm .grow { flex: 1 1 260px; }
+  .adm .go { min-height: 40px; padding: 0 16px; background: var(--g); color: #07110A; border: 0; border-radius: 4px; font-family: var(--display); font-weight: 800; letter-spacing: 1px; font-size: 15px; cursor: pointer; }
+  .adm .go.sm { min-height: 30px; padding: 0 10px; font-size: 13px; }
+  .adm .go.grey { background: var(--border-2); color: var(--text); }
+  .adm .msg { font-family: var(--mono); font-size: 13px; } .adm .msg.err { color: #FF7A6B; } .adm .msg.ok { color: var(--g); }
+  .adm .scroll { max-height: 520px; overflow-y: auto; } .adm a { color: var(--g); }
+  #tools:not([hidden]) { display: grid; gap: 16px; }
+  .adm td.num, .adm th.num { text-align: right; } .adm .warn { color: #F2C14E; }
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a href="admin.html" class="brand" aria-label="2026 admin">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#07110A" stroke="#8BE37A" stroke-width="1.5"/><path d="M3.5 12.5h4l1.6-3.2 2.4 6.4 2-8 1.8 4.8h5.2" fill="none" stroke="#8BE37A" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <div><b>DEATH POOL 2027 ADMIN</b><span>COMMISSIONER ONLY · 2026 ADMIN →</span></div>
+    </a>
+  </div>
+</header>
+
+<main class="wrap adm">
+  <section class="panel" id="lock">
+    <h2>SIGN IN <small>AASN ADMIN PASSWORD</small></h2>
+    <div class="row"><input type="password" id="pw" class="grow" placeholder="Admin password" autocomplete="current-password"><button type="button" class="go" id="pw-go">UNLOCK</button></div>
+    <p class="msg err" id="pw-msg"></p>
+  </section>
+
+  <div id="tools" hidden>
+    <section class="panel">
+      <h2>SIGN-UPS <small id="lock-at"></small></h2>
+      <label class="msg"><input type="checkbox" id="open"> Registration open (players can sign up and edit picks until the lock)</label>
+      <p class="msg"><a href="signup.html">Open the sign-up page →</a></p>
+    </section>
+
+    <section class="panel">
+      <h2>POSSIBLE DEATHS BEFORE THE START <small id="al-sub"></small></h2>
+      <div id="al"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="pc" list="celebs" class="grow" placeholder="Celeb in the 2027 boxes"><datalist id="celebs"></datalist>
+        <input type="date" id="pd"><button type="button" class="go" id="pgo">RECORD &amp; EMAIL PICKERS</button>
+        <button type="button" class="go grey" id="watch">CHECK WIKIPEDIA NOW</button>
+      </div>
+      <p class="msg" id="p-msg"></p>
+      <h2>DIED BEFORE THE START</h2>
+      <div id="pre"></div>
+    </section>
+
+    <section class="panel">
+      <h2>WRITE-INS WAITING</h2>
+      <div id="wi"></div>
+    </section>
+
+    <section class="panel">
+      <h2>CEMETERIES <small id="pl-sub"></small></h2>
+      <div class="scroll" id="pl"></div>
+    </section>
+  </div>
+</main>
+
+<script src="../shared/config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let PW = '';
+  try { PW = sessionStorage.getItem('dpAdminPw') || ''; } catch (e) { /* blocked */ }
+  const api = async (action, extra = {}) => {
+    const r = await fetch(AASN_API_URL + '/dp27/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: PW, action, ...extra }) });
+    return r.json().catch(() => ({ success: false, error: 'Bad response (' + r.status + ')' }));
+  };
+  const say = (id, t, ok) => { $(id).className = 'msg ' + (ok ? 'ok' : 'err'); $(id).textContent = t; };
+
+  function render(s) {
+    $('open').checked = s.config.open;
+    $('lock-at').textContent = (s.config.locked ? 'LOCKED SINCE ' : 'PICKS LOCK ') + new Date(s.config.lock).toLocaleString();
+    $('celebs').innerHTML = s.celebs.map(n => `<option value="${esc(n)}">`).join('');
+    $('al-sub').textContent = s.lastCheck ? 'LAST CHECK ' + new Date(s.lastCheck.ts).toLocaleString() : 'CHECKED EVERY 3 HOURS';
+    $('al').innerHTML = s.alerts.length ? '<table><thead><tr><th>CELEB</th><th>DIED</th><th></th></tr></thead><tbody>' + s.alerts.map(a =>
+      `<tr><td><b>${esc(a.celeb)}</b> <a class="small" href="${esc(a.source)}" target="_blank" rel="noopener">source</a></td><td>${esc(a.dod)}</td><td class="row">` +
+      `<button type="button" class="go sm" data-rec="${esc(a.celeb)}" data-dod="${esc(a.dod)}">RECORD &amp; EMAIL</button>` +
+      `<button type="button" class="go sm grey" data-dis="${esc(a.celeb)}">NOT DEAD</button></td></tr>`).join('') + '</tbody></table>'
+      : '<p class="small">No possible deaths waiting.</p>';
+    $('pre').innerHTML = s.prelock.length ? '<table><thead><tr><th>CELEB</th><th>DIED</th><th class="num">PICKED BY</th><th></th></tr></thead><tbody>' + s.prelock.map(d =>
+      `<tr><td>${esc(d.celeb)}</td><td>${esc(d.dod)}</td><td class="num">${d.picked}</td><td><button type="button" class="go sm grey" data-undo="${esc(d.celeb)}">UNDO</button></td></tr>`).join('') + '</tbody></table>'
+      : '<p class="small">None yet.</p>';
+    const wi = s.players.filter(p => p.write_in && (p.write_in_status || 'pending') === 'pending');
+    $('wi').innerHTML = wi.length ? '<table><thead><tr><th>CEMETERY</th><th>WRITE-IN</th><th></th></tr></thead><tbody>' + wi.map(p =>
+      `<tr><td>${esc(p.cemetery)}</td><td><b>${esc(p.write_in)}</b> <a class="small" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(p.write_in)}">Wikipedia</a></td>` +
+      `<td class="row"><button type="button" class="go sm" data-ok="${p.id}">APPROVE</button><button type="button" class="go sm grey" data-no="${p.id}">REJECT</button></td></tr>`).join('') + '</tbody></table>'
+      : '<p class="small">Nothing to approve.</p>';
+    const paid = s.players.filter(p => p.paid).length;
+    $('pl-sub').textContent = `${s.players.length} CEMETERIES · ${paid} PAID · $${paid * 20} IN THE POT`;
+    $('pl').innerHTML = '<table><thead><tr><th>PAID</th><th>CEMETERY</th><th>NAME</th><th class="hide-sm">EMAIL</th><th class="hide-sm">PHONE</th><th>WRITE-IN</th><th class="num">PICKS</th></tr></thead><tbody>' +
+      s.players.map(p => `<tr><td><input type="checkbox" data-id="${p.id}"${p.paid ? ' checked' : ''}></td><td>${esc(p.cemetery)}</td><td>${esc(p.name)}</td>` +
+        `<td class="hide-sm small">${esc(p.email)}</td><td class="hide-sm small">${esc(p.phone)}</td><td class="small">${esc(p.write_in || '—')}${p.write_in ? ' (' + esc(p.write_in_status || 'pending') + ')' : ''}</td>` +
+        `<td class="num">${p.n}${p.dead ? ` <span class="warn">⚠ ${p.dead} dead</span>` : ''}</td></tr>`).join('') + '</tbody></table>';
+    document.querySelectorAll('#pl input[data-id]').forEach(i => i.onchange = () => api('paid', { id: i.dataset.id, paid: i.checked }).then(load));
+    document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => record(b.dataset.rec, b.dataset.dod));
+    document.querySelectorAll('[data-dis]').forEach(b => b.onclick = async () => { await api('dismiss', { celeb: b.dataset.dis }); load(); });
+    document.querySelectorAll('[data-undo]').forEach(b => b.onclick = async () => { if (confirm('Undo the death of ' + b.dataset.undo + '? (Emails already sent are not taken back.)')) { await api('unprelock', { celeb: b.dataset.undo }); load(); } });
+    document.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { await api('writein', { id: b.dataset.ok, status: 'approved' }); load(); });
+    document.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { const note = prompt('Reason (sent to the player, optional):') ?? null; if (note === null) return; await api('writein', { id: b.dataset.no, status: 'rejected', note }); load(); });
+  }
+
+  async function record(celeb, dod) {
+    if (!confirm(`Record ${celeb} as died ${dod} (before the start)?\nEveryone who picked them gets an email to choose someone else.`)) return;
+    const r = await api('prelock', { celeb, dod });
+    say('p-msg', r.success ? `Recorded. Emailed ${r.emailed} player(s).` : (r.error || 'Failed.'), r.success);
+    load();
+  }
+
+  async function load() {
+    const s = await api('state');
+    if (!s.success) { $('lock').hidden = false; $('tools').hidden = true; say('pw-msg', s.error || 'Could not load.'); return; }
+    try { sessionStorage.setItem('dpAdminPw', PW); } catch (e) { /* blocked */ }
+    $('lock').hidden = true; $('tools').hidden = false; render(s);
+  }
+  $('pw-go').onclick = () => { PW = $('pw').value; load(); };
+  $('pw').onkeydown = e => { if (e.key === 'Enter') $('pw-go').click(); };
+  $('open').onchange = async () => { await api('open', { value: $('open').checked }); load(); };
+  $('pgo').onclick = () => { const c = $('pc').value.trim(), d = $('pd').value; if (!c || !d) return say('p-msg', 'Pick a celeb and a date.'); record(c, d); };
+  $('watch').onclick = async () => { say('p-msg', 'Checking Wikipedia… (about 20 seconds)', true); const r = await api('watch'); say('p-msg', r.success ? `Checked ${r.checked} (${r.matched} matched), found ${r.found} new.` : (r.error || 'Failed.'), r.success); load(); };
+  if (PW) load();
+})();
+</script>
+</body>
+</html>
