@@ -170,7 +170,7 @@
     const feature = lastDay ? byDeath.filter(g => +parseDate(g.died) === +lastDay).slice(0, 2) : [];
     $('h-arr-date').textContent = lastDay ? lastDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase() : '';
     $('h-feature').className = 'arr-cards' + (feature.length === 1 ? ' one' : '');
-    $('h-feature').innerHTML = feature.map(g => `<button type="button" class="arr-card" data-celeb="${esc(g.name)}">${face(g.name, 'lg')}<span class="nm">${esc(g.name)}</span><span style="display:flex;gap:6px;align-items:center"><span class="pt">+${fmt(g.points)}</span>${g.bonuses.length ? tags(g.bonuses) : ''}</span></button>`).join('');
+    $('h-feature').innerHTML = feature.map(g => `<button type="button" class="arr-card" data-celeb="${esc(g.name)}">${face(g.name, 'lg')}<span class="nm">${esc(g.name)}</span><span class="arr-meta"><span class="pt">+${fmt(g.points)}</span>${g.bonuses.length ? tags(g.bonuses) : ''}</span></button>`).join('');
     $('h-latest').innerHTML = byDeath.slice(feature.length, feature.length + 4).map(g => `<div class="mini">${face(g.name)}<div>${celebBtn(g.name)}<div class="sub">${esc(niceDate(g.died)).toUpperCase()}</div></div><span class="val">${fmt(g.points)}</span></div>`).join('') || (feature.length ? '' : '<p class="small">Nobody yet.</p>');
 
     const up = upcomingBirthdays(14).slice(0, 5);
