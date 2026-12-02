@@ -55,7 +55,7 @@ async function boxes(DB) {
   const rowMap = new Map(rowInfo.results.map(r => [r.name, r]));
   const by = {};
   for (const o of opts.results) (by[o.slug] ||= []).push({
-    name: o.name, age: ageOn(o.dob, '2027-01-01'), notes: o.details || '', wiki: o.wiki || '',
+    name: o.name, dob: o.dob || null, age: ageOn(o.dob, '2027-01-01'), notes: o.details || '', wiki: o.wiki || '',
     died: deadMap.get(o.name) || null, ...(rowMap.has(o.name) ? { date: rowMap.get(o.name).expected, state: rowMap.get(o.name).state } : {})
   });
   return cats.results.filter(c => !['write_in', 'death_row_2'].includes(c.slug))

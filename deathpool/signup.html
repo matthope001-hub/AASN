@@ -8,38 +8,96 @@
 <meta name="theme-color" content="#07110A">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.5' fill='%2307110A' stroke='%238BE37A' stroke-width='1.5'/%3E%3Cpath d='M3.5 12.5h4l1.6-3.2 2.4 6.4 2-8 1.8 4.8h5.2' fill='none' stroke='%238BE37A' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="dp.css?v=11">
 <style>
-  .su { display: grid; gap: 16px; padding: 18px 0 48px; }
+  /* "C · Slab" sign-up: one box at a time, graded-card slabs. */
+  .su { display: grid; gap: 16px; padding: 18px 0 0; }
   .su .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .su input[type=text], .su input[type=tel] { min-height: 42px; padding: 0 12px; background: var(--bg); border: 1px solid var(--border-2);
-    border-radius: 4px; color: var(--text); font-size: 15px; flex: 1 1 220px; }
-  .su label.f { display: grid; gap: 4px; flex: 1 1 220px; font-family: var(--mono); font-size: 11px; color: var(--text-2); letter-spacing: 1px; }
-  .su .go { min-height: 42px; padding: 0 18px; background: var(--g); color: #07110A; border: 0; border-radius: 4px; font-family: var(--display);
-    font-weight: 800; letter-spacing: 1px; font-size: 16px; cursor: pointer; }
-  .su .go.ghost { background: transparent; color: var(--g); border: 1px solid var(--g-line); }
-  .su .go[disabled] { opacity: .5; cursor: wait; }
-  .su .msg { font-family: var(--mono); font-size: 13px; min-height: 1em; }
-  .su .msg.err { color: #FF7A6B; } .su .msg.ok { color: var(--g); }
-  .su .tabs2 { display: flex; gap: 6px; flex-wrap: wrap; }
-  .su .tabs2 button { min-height: 34px; padding: 0 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border-2); border-radius: 4px; cursor: pointer; font-family: var(--mono); font-size: 13px; }
-  .su .tabs2 button.on { border-color: var(--g); color: var(--g); }
-  .boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-  .bx { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
-  .bx.bad { border-color: #FF7A6B; }
-  .bx h3 { font-family: var(--display); font-size: 17px; letter-spacing: .5px; margin: 0 0 8px; color: var(--g); }
-  .bx h3 small { color: var(--text-2); font-family: var(--mono); font-size: 11px; margin-left: 6px; }
-  .opt { display: grid; grid-template-columns: 20px 1fr auto; gap: 2px 8px; align-items: start; padding: 6px 4px; border-radius: 4px; cursor: pointer; }
-  .opt:hover { background: rgba(139,227,122,.06); }
-  .opt input { margin-top: 3px; accent-color: #8BE37A; }
-  .opt b { font-weight: 600; } .opt .ag { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
-  .opt .nt { grid-column: 2 / 4; font-size: 12px; color: var(--text-2); line-height: 1.35; }
-  .opt.dead { opacity: .45; cursor: not-allowed; } .opt.dead b { text-decoration: line-through; }
-  .tag { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--g-line); color: var(--g); }
-  .tag.warn { border-color: #6b5a1e; color: #F2C14E; } .tag.bad { border-color: #4A1E1E; color: #FF7A6B; }
+  .su input[type=text], .su input[type=tel] { min-height: 44px; padding: 0 12px; background: var(--bg); border: 1px solid var(--border-2);
+    border-radius: 6px; color: var(--text); font-size: 16px; flex: 1 1 220px; width: 100%; }
+  .su label.f { display: grid; gap: 4px; flex: 1 1 220px; font-size: 13px; font-weight: 600; color: var(--dim); }
   .note { font-size: 14px; color: var(--text-2); line-height: 1.5; }
-  .stick { position: sticky; bottom: 0; background: var(--panel, #0B0D10); border-top: 1px solid var(--border); padding: 12px 0; z-index: 5; }
+  .msg { font-size: 14px; min-height: 1em; }
+  .msg.err { color: #FF7A6B; } .msg.ok { color: var(--g); }
+  .btn { min-height: 48px; padding: 0 20px; border-radius: 6px; border: 1px solid var(--border-2); background: transparent; color: var(--text);
+    font: 600 15px var(--body); cursor: pointer; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.go { border: 0; background: var(--g); color: var(--g-dark); font: 700 17px/1 var(--display); letter-spacing: .5px; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--g); outline-offset: 3px; }
+  .tabs2 { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs2 button { min-height: 38px; padding: 0 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border-2); border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; }
+  .tabs2 button.on { border-color: var(--g); color: var(--g); }
+  .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--g-line); color: var(--g); }
+  .tag.warn { background: #3A2A00; color: #FFB800; } .tag.bad { background: #4A1E1E; color: #FFD7D2; }
+
+  /* Box header */
+  .pg { container-type: inline-size; }
+  .bhd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; padding: 4px 0 4px; }
+  .bhd .cap { font: 500 13px/1.4 var(--body); color: var(--dim); }
+  .bttl { font-family: var(--display); font-weight: 800; text-transform: uppercase; line-height: .9; font-size: 32px; margin-top: 6px; }
+  .bttl .tag { vertical-align: middle; font-family: var(--body); text-transform: none; margin-left: 8px; }
+  .prog { flex: 1 1 100%; display: grid; gap: 6px; }
+  .bar4 { height: 4px; border-radius: 2px; background: var(--border); } .bar4 i { display: block; height: 4px; border-radius: 2px; background: var(--g); }
+  .jump { min-height: 38px; background: var(--bg); color: var(--text); border: 1px solid var(--border-2); border-radius: 6px; padding: 0 8px; font: 500 14px var(--body); max-width: 100%; }
+
+  /* Slab cards */
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px 0 24px; --lh: 46px; }
+  .slab { position: relative; aspect-ratio: 5 / 7; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 6px;
+    background: linear-gradient(160deg, #2A3139, #161B21 40%, #1F252C); box-shadow: inset 0 0 0 1px #ffffff1f, 0 16px 32px -12px #000; }
+  .slab.sel { box-shadow: 0 0 0 2px var(--g), 0 16px 32px -12px #000; }
+  .slab.dead { box-shadow: 0 0 0 2px var(--red), 0 16px 32px -12px #000; }
+  .lbl { height: var(--lh); flex: none; border-radius: 6px; background: #E8ECF0; display: flex; align-items: center; padding: 0 8px; gap: 6px; color: #0B0D10; }
+  .lbl .tp { margin: 0; font: 700 9px/1.2 var(--body); color: #1E3A24; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nm { font-family: var(--display); font-weight: 800; text-transform: uppercase; line-height: .9; margin: 0; }
+  .lnm { font-size: 15px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lag { font-size: 22px; padding-left: 6px; border-left: 1px solid #0B0D1026; text-align: center; flex: none; }
+  .lag small { display: block; font: 600 8px var(--body); text-transform: none; margin-top: 2px; opacity: .8; }
+  .slab.sel .lbl { background: var(--g); } .slab.sel .lbl .tp { color: var(--g-dark); } .slab.sel .lbl { color: var(--g-dark); }
+  .slab.dead .lbl { background: #7A1F1F; color: #fff; } .slab.dead .lbl .tp { color: #FFD7D2; } .slab.dead .lag { color: var(--gold); }
+  .win { flex: 1; border-radius: 4px; position: relative; overflow: hidden; box-shadow: 0 0 0 1px #0B0D10; }
+  .ph { position: absolute; inset: 0; background: radial-gradient(90% 70% at 50% 30%, #2A3138, #12161B 75%); }
+  .ph svg, .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+  .slab.dead .ph, .slab.row .ph { filter: grayscale(1); } .slab.dead .ph { filter: grayscale(1) brightness(.7); }
+  .face { all: unset; position: absolute; inset: 0; cursor: pointer; }
+  .slab.dead .face { cursor: not-allowed; }
+  .cred { position: absolute; right: 8px; bottom: 6px; font-size: 9px; color: #9AA4AF99; pointer-events: none; }
+  .back { position: absolute; inset: 0; background: #12161B; padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+  .back .cap { font: 500 11px/1.4 var(--body); color: var(--dim); margin: 0; }
+  .lpt { font-size: 30px; color: var(--gold); }
+  .kv { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); padding-top: 6px; font-size: 11px; }
+  .kv b { font-weight: 600; color: var(--text); text-align: right; } .kv .n { font-family: var(--mono); }
+  .back .txt { font-size: 12px; line-height: 1.4; color: var(--text-2); margin: 0; }
+  .back .pk { margin-top: auto; min-height: 36px; border-radius: 6px; border: 1px solid var(--g-line); background: var(--g-dark); color: var(--g); font: 600 13px var(--body); cursor: pointer; flex: none; }
+  .back .pk[disabled] { opacity: .5; cursor: not-allowed; }
+  .flip { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .flip span { width: 28px; height: 28px; border-radius: 50%; background: #0B0D10cc; border: 1px solid #ffffff26; display: flex; align-items: center; justify-content: center; }
+
+  /* Write-in step */
+  .wi { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); padding: 16px 0 24px; }
+  .wi .slab { width: min(260px, 100%); }
+  .wi .pend { position: absolute; inset: 0; background: #12161B; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; }
+  .slab.wip .lbl { background: var(--gold); } .slab.wip .lbl .tp { color: #5C4400; } .slab.wip .lbl { color: #1A1300; }
+
+  /* Sticky bottom bar */
+  .sbar { position: sticky; bottom: 0; z-index: 5; background: #0F1216f2; border-top: 1px solid var(--border); backdrop-filter: blur(8px); margin-top: 8px; }
+  .sbar .wrap { display: flex; align-items: center; gap: 10px; padding-top: 12px; padding-bottom: 16px; flex-wrap: wrap; }
+  .sbar .cur { flex: 1 1 0; min-width: 0; }
+  @media (max-width: 699px) { .sbar .btn { padding: 0 14px; } }
+  .sbar .cur p { margin: 0; } .sbar .cur .cap { font-size: 12px; color: var(--dim); }
+  .sbar .cur .v { font: 600 16px var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .sbar .msg { flex: 1 1 100%; order: 5; }
+  .prev { display: none; }
+
+  @container (min-width: 700px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; --lh: 52px; }
+    .bttl { font-size: 40px; } .prog { flex: 0 1 320px; }
+    .lnm { font-size: 17px; } .lag { font-size: 26px; } .lpt { font-size: 38px; }
+    .lbl .tp { font-size: 10px; }
+    .wi { grid-template-columns: 260px minmax(0, 1fr); align-items: start; }
+  }
+  @container (min-width: 1060px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .bttl { font-size: 44px; } }
+  @media (min-width: 700px) { .prev { display: inline-flex; } }
 </style>
 <script src="../shared/switcher.js" data-pool="dp" defer></script>
 </head>
@@ -65,7 +123,7 @@
   <section class="panel" id="signin-box" hidden>
     <h2>SIGN IN TO ENTER</h2>
     <p class="note">Use the AASN sign-in (Google, Outlook, Yahoo or an emailed link). Your picks are saved to that email.</p>
-    <div class="row"><button type="button" class="go signin">SIGN IN</button></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn go signin">Sign in</button></div>
   </section>
 
   <section class="panel" id="mine" hidden>
@@ -77,22 +135,39 @@
     <section class="panel">
       <h2 id="f-title">NEW CEMETERY</h2>
       <div class="row">
-        <label class="f">CEMETERY NAME<input type="text" id="cemetery" maxlength="60" required></label>
-        <label class="f">YOUR NAME<input type="text" id="name" maxlength="80" required></label>
-        <label class="f">PHONE (###-###-####)<input type="tel" id="phone" maxlength="30" required></label>
-        <label class="f" id="email-wrap" hidden>EMAIL (ADMIN ONLY)<input type="text" id="email" maxlength="120"></label>
+        <label class="f">Cemetery name<input type="text" id="cemetery" maxlength="60" required></label>
+        <label class="f">Your name<input type="text" id="name" maxlength="80" required></label>
+        <label class="f">Phone (###-###-####)<input type="tel" id="phone" maxlength="30" required></label>
+        <label class="f" id="email-wrap" hidden>Email (admin only)<input type="text" id="email" maxlength="120"></label>
       </div>
-      <p class="msg" id="paid-line"></p>
+      <p class="msg" id="paid-line" style="margin-top:8px"></p>
     </section>
-    <div class="boxes" id="boxes"></div>
-    <section class="panel">
-      <h2>CELEBRITY WRITE-IN <small>OPTIONAL</small></h2>
-      <p class="note">Any living celebrity under 100 on Jan 1, 2027 who isn't already in a box. It stays pending until Matt approves it.</p>
-      <div class="row"><input type="text" id="writein" maxlength="80" placeholder="Celebrity name"><span id="wi-status"></span></div>
-    </section>
-    <div class="stick"><div class="row"><button type="submit" class="go" id="save">SAVE MY PICKS</button><span class="msg" id="msg"></span></div></div>
+
+    <div class="pg">
+      <div class="bhd">
+        <div>
+          <p class="cap" id="b-count"></p>
+          <h1 class="bttl" id="b-title"></h1>
+          <p class="cap" id="b-hint" style="margin-top:6px"></p>
+        </div>
+        <div class="prog">
+          <p class="cap" id="p-text"></p>
+          <div class="bar4"><i id="p-bar" style="width:0"></i></div>
+          <select class="jump" id="jump" aria-label="Jump to a box"></select>
+        </div>
+      </div>
+      <div id="stage"></div>
+    </div>
   </form>
 </main>
+
+<div class="sbar" id="sbar" hidden><div class="wrap">
+  <button type="button" class="btn prev" id="prev">Previous box</button>
+  <div class="cur"><p class="cap" id="cur-cap">Your pick</p><p class="v" id="cur">None yet</p></div>
+  <button type="button" class="btn" id="save">Save</button>
+  <button type="button" class="btn go" id="next">Next box</button>
+  <p class="msg" id="msg"></p>
+</div></div>
 
 <footer class="wrap ftr"><span>DEATH POOL 2027 · AN AASN POOL</span></footer>
 
@@ -102,60 +177,165 @@
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const fmtD = iso => { if (!iso) return '—'; const [y, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}, ${y}`; };
+  const fmtMD = iso => { if (!iso) return '—'; const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
+  const exact = (dob, onIso) => { if (!dob) return null; const b = Date.parse(dob + 'T00:00:00Z'), o = onIso ? Date.parse(onIso + 'T00:00:00Z') : Date.now(); return (o - b) / (365.2425 * 864e5); };
+  const SIL = '<svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="150" cy="160" r="62" fill="#323A43"/><path d="M30 420c6-110 56-170 120-170s114 60 120 170z" fill="#323A43"/></svg>';
+  const FLIP = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5A5.5 5.5 0 0 0 3.2 4.6M3 9.5a5.5 5.5 0 0 0 9.8 1.9M3 2v3h3M13 14v-3h-3" stroke="#E8ECF0" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+
   let B = null, ME = null, cur = null; // cur: entry being edited (null = new)
+  let P = {}, step = 0, flipped = -1, need = new Set();
+  const photos = new Map(); // wiki title -> thumbnail url ('' = none)
+
   const post = async (path, body) => {
     const r = await fetch(AASN_API_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return r.json().catch(() => ({ success: false, error: 'Bad response (' + r.status + ')' }));
   };
   const token = () => window.aasnAuth ? aasnAuth.accessToken().catch(() => null) : null;
+  const msg = (t, cls) => { $('msg').className = 'msg ' + (cls || ''); $('msg').textContent = t || ''; };
+  const isRow = b => b.slug === 'death_row';
+  const steps = () => B.boxes.length + 1; // last step = write-in
+  const picked = b => isRow(b) ? (P.death_row || []).filter(Boolean).length === 2 : !!P[b.slug];
+  const isMummy = b => /mummy/i.test(b.slug) && !/soon/i.test(b.slug + b.name);
+  const canEdit = () => !$('save').disabled;
 
-  function renderBoxes(e) {
-    const picks = (e && e.picks) || {}, need = new Set((e && e.needsRepick) || []);
-    $('boxes').innerHTML = B.boxes.map(b => {
-      const row = b.slug === 'death_row';
-      const chosen = row ? [picks.death_row, picks.death_row_2] : [picks[b.slug]];
-      const bad = row ? (need.has('death_row') || need.has('death_row_2')) : need.has(b.slug);
-      return `<section class="bx${bad ? ' bad' : ''}" data-slug="${b.slug}"><h3>${esc(b.name)}${bad ? ' <span class="tag bad">NEEDS A NEW PICK</span>' : ''}</h3>` +
-        b.options.map(o => {
-          const dead = !!o.died, on = chosen.includes(o.name);
-          const info = row ? `${esc(o.state || '')} · ${o.date ? new Date(o.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''} · age ${o.age ?? '?'}` : 'age ' + (o.age ?? '?');
-          return `<label class="opt${dead ? ' dead' : ''}"><input type="${row ? 'checkbox' : 'radio'}" name="${b.slug}" value="${esc(o.name)}"${on && !dead ? ' checked' : ''}${dead ? ' disabled' : ''}>` +
-            `<b>${esc(o.name)}</b><span class="ag">${dead ? 'DIED ' + esc(o.died) : info}</span><span class="nt">${esc(o.notes)}</span></label>`;
-        }).join('') + '</section>';
-    }).join('');
-    document.querySelectorAll('[data-slug=death_row] input').forEach(i => i.onchange = () => {
-      const on = [...document.querySelectorAll('[data-slug=death_row] input:checked')];
-      if (on.length > 2) { i.checked = false; msg('Pick only 2 Death Row inmates.', 'err'); }
-    });
+  // ---------- Wikipedia photos (current box only, cached) ----------
+  const wikiTitle = url => { try { const u = new URL(url); return /wikipedia\.org$/.test(u.hostname) && u.pathname.startsWith('/wiki/') ? decodeURIComponent(u.pathname.slice(6)) : null; } catch { return null; } };
+  async function loadPhotos(b) {
+    const todo = b.options.map(o => wikiTitle(o.wiki)).filter(t => t && !photos.has(t));
+    if (!todo.length) return;
+    todo.forEach(t => photos.set(t, ''));
+    await Promise.all(todo.map(t => fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t))
+      .then(r => r.ok ? r.json() : null).then(j => { if (j && j.thumbnail) photos.set(t, j.thumbnail.source); }).catch(() => {})));
+    if (B.boxes[step] === b) draw();
   }
 
-  function msg(t, cls) { $('msg').className = 'msg ' + (cls || ''); $('msg').textContent = t || ''; }
+  // ---------- Rendering ----------
+  function card(b, o, i) {
+    const row = isRow(b), dead = !!o.died;
+    const mine = row ? (P.death_row || []).includes(o.name) : P[b.slug] === o.name;
+    const back = flipped === i;
+    const ex = exact(o.dob), title = wikiTitle(o.wiki), img = title && photos.get(title);
+    let cls = 'slab' + (row ? ' row' : ''), tp, nm = o.name, right;
+    if (dead) {
+      cls += ' dead'; tp = `Died ${fmtD(o.died)}, before the lock`;
+      if (mine) nm = 'Pick again';
+      const ea = exact(o.dob, o.died);
+      right = `${ea != null ? ea.toFixed(2) : '—'}<small>Died</small>`;
+    } else {
+      if (mine) cls += ' sel';
+      tp = mine ? (row ? 'Your pick, Death Row' : 'Your pick, ' + b.name) : back ? 'Certified alive' : row ? 'Death Row' + (o.state ? ', ' + o.state : '') : b.name;
+      right = row ? `${fmtMD(o.date)}<small>2027 date</small>` : `${o.age ?? '—'}<small>Age</small>`;
+    }
+    const pts = ex != null ? (100 - ex).toFixed(2) : '—';
+    const cta = dead ? 'Not available' : mine ? (row ? 'Remove pick' : 'Picked') : 'Pick ' + o.name.split(' ')[0];
+    const face = `<button type="button" class="face" data-pick="${i}" aria-label="${dead ? esc(o.name) + ' died, not available' : (mine ? 'Picked: ' : 'Pick ') + esc(o.name)}"${dead ? ' aria-disabled="true"' : ''}>` +
+      `<div class="ph">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SIL}</div></button>` +
+      (img ? '<span class="cred">Photo: Wikipedia</span>' : '');
+    const bk = `<div class="back"><p class="cap">${row ? 'Scheduled' : 'If they die today'}</p>` +
+      `<p class="nm lpt">${row ? esc(fmtMD(o.date)) : pts}</p>` +
+      `<div class="kv"><span class="dim">Born</span><b>${esc(fmtD(o.dob))}</b></div>` +
+      `<div class="kv"><span class="dim">Exact age</span><b class="n">${ex != null ? ex.toFixed(2) : '—'}</b></div>` +
+      (row ? `<div class="kv"><span class="dim">State</span><b>${esc(o.state || '—')}</b></div>` : `<div class="kv"><span class="dim">Mummy's Curse</span><b>${isMummy(b) ? 'Yes, −10' : 'No'}</b></div>`) +
+      (o.notes ? `<p class="txt">${esc(o.notes)}</p>` : '') +
+      `<button type="button" class="pk" data-pick="${i}"${dead || !canEdit() ? ' disabled' : ''}>${esc(cta)}</button></div>`;
+    return `<div class="${cls}"><div class="lbl"><div style="flex:1;min-width:0"><p class="tp">${esc(tp)}</p><p class="nm lnm">${esc(nm)}</p></div>` +
+      `<p class="nm lag">${right}</p></div><div class="win">${back ? bk : face}` +
+      `<button type="button" class="flip" data-flip="${i}" aria-label="Flip ${esc(o.name)}"><span>${FLIP}</span></button></div></div>`;
+  }
 
+  function writeInStep() {
+    const v = P.writeIn || '', st = cur && cur.writeIn === v ? (cur.writeInStatus || 'pending') : (v ? 'pending' : '');
+    const tp = !v ? 'Celebrity write-in' : st === 'approved' ? 'Write-in, approved' : st === 'rejected' ? 'Write-in, rejected' : 'Write-in, waiting for approval';
+    const body = !v ? '<p class="note" style="margin:0">Optional. Type a name to add one.</p>'
+      : st === 'rejected' ? '<p style="margin:0;font-weight:600">Matt rejected this one</p><p class="note" style="margin:0">Pick someone else before Jan 14, or clear it.</p>'
+      : st === 'approved' ? '<p style="margin:0;font-weight:600">Approved</p><p class="note" style="margin:0">It counts like any other pick.</p>'
+      : '<svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#FFB800" stroke-width="1.8" fill="none"/><path d="M12 7v5l3 2" stroke="#FFB800" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><p style="margin:0;font-weight:600">Matt checks every write-in</p><p class="note" style="margin:0">You’ll get an email if it’s rejected, so you can pick again before Jan 14.</p>';
+    return `<div class="wi"><div class="slab${v ? (st === 'rejected' ? ' dead' : st === 'approved' ? ' sel' : ' wip') : ''}"><div class="lbl"><div style="flex:1;min-width:0"><p class="tp">${esc(tp)}</p>` +
+      `<p class="nm lnm">${esc(v || 'Your write-in')}</p></div><p class="nm lag">—<small>Age</small></p></div><div class="win"><div class="pend">${body}</div></div></div>` +
+      `<div class="panel"><h2>CELEBRITY WRITE-IN <small>OPTIONAL</small></h2><p class="note">Any living celebrity under 100 on Jan 1, 2027 who isn't already in a box. It stays pending until Matt approves it.</p>` +
+      `<div class="row" style="margin-top:10px"><input type="text" id="writein" maxlength="80" placeholder="Celebrity name" value="${esc(v)}"${canEdit() ? '' : ' disabled'}></div></div></div>`;
+  }
+
+  function draw() {
+    const n = B.boxes.length, done = B.boxes.filter(picked).length, last = step === n;
+    const b = last ? null : B.boxes[step];
+    $('b-count').textContent = last ? 'Last step' : `Box ${step + 1} of ${n}`;
+    $('b-title').innerHTML = last ? 'Write-in' : esc(b.name) + (need.has(b.slug) || (isRow(b) && need.has('death_row_2')) ? ' <span class="tag bad">Needs a new pick</span>' : '');
+    $('b-hint').textContent = last ? 'One bonus celeb of your choice.' : (b.descr ? b.descr + ' ' : '') + (isRow(b) ? 'Pick 2. Tap a card to pick it. Tap the arrows to flip it.' : 'Tap a card to pick it. Tap the arrows to flip it.');
+    $('p-text').textContent = `${done} of ${n} boxes picked`;
+    $('p-bar').style.width = (done / n * 100).toFixed(1) + '%';
+    $('jump').innerHTML = B.boxes.map((x, i) => `<option value="${i}"${i === step ? ' selected' : ''}>${i + 1}. ${esc(x.name)}${need.has(x.slug) ? ' ⚠' : picked(x) ? ' ✓' : ''}</option>`).join('') +
+      `<option value="${n}"${last ? ' selected' : ''}>${n + 1}. Write-in (optional)</option>`;
+    $('stage').innerHTML = last ? writeInStep() : `<div class="grid">${b.options.map((o, i) => card(b, o, i)).join('')}</div>`;
+    $('cur-cap').textContent = last ? 'Your write-in' : isRow(b) ? 'Your picks (2)' : 'Your pick';
+    $('cur').textContent = last ? (P.writeIn || 'None') : isRow(b) ? ((P.death_row || []).filter(Boolean).join(', ') || 'None yet') : (P[b.slug] || 'None yet');
+    $('prev').disabled = step === 0;
+    $('next').textContent = last ? 'Save my picks' : step === n - 1 ? 'Write-in' : 'Next box';
+    if (last) { const w = $('writein'); if (w) w.oninput = () => { P.writeIn = w.value; $('cur').textContent = w.value || 'None'; }; }
+    else loadPhotos(b);
+  }
+
+  function go(i) { step = Math.max(0, Math.min(steps() - 1, i)); flipped = -1; draw(); window.scrollTo({ top: $('form').querySelector('.pg').offsetTop - 70, behavior: 'smooth' }); }
+
+  $('stage').addEventListener('click', ev => {
+    const f = ev.target.closest('[data-flip]'), p = ev.target.closest('[data-pick]');
+    if (f) { const i = +f.dataset.flip; flipped = flipped === i ? -1 : i; draw(); return; }
+    if (!p || p.disabled) return;
+    const b = B.boxes[step], o = b.options[+p.dataset.pick];
+    if (!o || o.died) return;
+    if (!canEdit()) { msg($('msg').textContent || 'Picks can’t be changed right now.', 'err'); return; }
+    if (isRow(b)) {
+      const a = (P.death_row || []).filter(Boolean);
+      if (a.includes(o.name)) P.death_row = a.filter(x => x !== o.name);
+      else if (a.length >= 2) { msg('Pick only 2 Death Row inmates. Tap one of yours to remove it first.', 'err'); return; }
+      else P.death_row = [...a, o.name];
+      if ((P.death_row || []).length === 2) { need.delete('death_row'); need.delete('death_row_2'); }
+    } else { P[b.slug] = o.name; need.delete(b.slug); }
+    msg('');
+    flipped = -1; draw();
+  });
+  $('jump').onchange = () => go(+$('jump').value);
+  $('prev').onclick = () => go(step - 1);
+  $('next').onclick = () => step === steps() - 1 ? save() : go(step + 1);
+  $('save').onclick = () => save();
+
+  // ---------- Entries ----------
   function edit(e) {
     cur = e || null;
-    $('form').hidden = false;
+    $('form').hidden = false; $('sbar').hidden = false;
     $('f-title').textContent = e ? 'EDIT ' + e.cemetery.toUpperCase() : 'NEW CEMETERY';
     $('cemetery').value = e ? e.cemetery : '';
     $('name').value = e ? e.name : '';
     $('phone').value = e ? e.phone : '';
     $('email').value = e ? e.email : '';
-    $('writein').value = e ? e.writeIn : '';
-    $('wi-status').innerHTML = e && e.writeIn ? `<span class="tag${e.writeInStatus === 'approved' ? '' : e.writeInStatus === 'rejected' ? ' bad' : ' warn'}">${esc((e.writeInStatus || 'pending').toUpperCase())}</span>` : '';
-    $('paid-line').textContent = e ? (e.paid ? 'Paid ✓' : 'Not paid yet — $20 due by Jan 14.') : '';
-    renderBoxes(e);
+    $('paid-line').textContent = e ? (e.paid ? 'Paid ✓' : 'Not paid yet. $20 due by Jan 14.') : '';
+    const pk = (e && e.picks) || {};
+    P = { writeIn: e ? e.writeIn || '' : '' };
+    B.boxes.forEach(b => {
+      if (isRow(b)) { const live = n => n && !(b.options.find(o => o.name === n) || {}).died; P.death_row = [pk.death_row, pk.death_row_2].filter(live); }
+      else { const o = b.options.find(x => x.name === pk[b.slug]); P[b.slug] = o && !o.died ? o.name : ''; }
+    });
+    need = new Set((e && e.needsRepick) || []);
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', String(b.dataset.id) === String(e ? e.id : 'new')));
-    const locked = B.locked && !(ME && ME.admin), closed = !B.open && !(ME && ME.admin);
-    $('save').disabled = locked || closed;
-    msg(locked ? 'Picks are locked.' : closed ? 'Sign-ups are not open yet. You can look at the boxes now.' : (e && e.needsRepick.length ? 'One of your picks died before the start. Pick someone else in the red box(es).' : ''), locked || closed || (e && e.needsRepick.length) ? 'err' : '');
+    const locked = B.locked && !(ME && ME.admin), closed = !B.open && !(ME && ME.admin), out = !ME;
+    $('save').disabled = locked || closed || out;
+    ['cemetery', 'name', 'phone'].forEach(id => $(id).disabled = locked || closed || out);
+    const firstBad = B.boxes.findIndex(b => need.has(b.slug) || (isRow(b) && need.has('death_row_2')));
+    step = firstBad >= 0 ? firstBad : 0; flipped = -1;
+    draw();
+    msg(out ? 'Sign in to save picks.' : locked ? 'Picks are locked.' : closed ? 'Sign-ups are not open yet. You can look at the boxes now.'
+      : need.size ? 'One of your picks died before the start. Pick someone else in the red box.' : '', out || locked || closed || need.size ? 'err' : '');
   }
 
   function renderMine() {
     const list = (ME && ME.entries) || [];
     $('mine').hidden = !ME;
     $('me-email').textContent = ME ? ME.emails.join(', ') : '';
-    if (ME && ME.asAdmin) { $('tabs').innerHTML = '<span class="msg ok">ADMIN: editing ' + esc(list[0] ? list[0].cemetery : 'unknown') + ' · <a href="admin2027.html">back to admin</a></span>'; $('email-wrap').hidden = false; edit(list[0]); return; }
+    if (ME && ME.asAdmin) { $('tabs').innerHTML = '<span class="msg ok">Admin: editing ' + esc(list[0] ? list[0].cemetery : 'unknown') + ' · <a href="admin2027.html">back to admin</a></span>'; $('email-wrap').hidden = false; edit(list[0]); return; }
     $('tabs').innerHTML = list.map(e => `<button type="button" data-id="${e.id}">${esc(e.cemetery)}${e.needsRepick.length ? ' ⚠' : ''}</button>`).join('') +
-      '<button type="button" data-id="new">+ NEW CEMETERY</button>';
+      '<button type="button" data-id="new">+ New cemetery</button>';
     $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => edit(list.find(e => String(e.id) === b.dataset.id)));
     $('email-wrap').hidden = !(ME && ME.admin);
     edit(cur ? list.find(e => e.id === cur.id) : list[0]);
@@ -164,35 +344,30 @@
   async function loadMe() {
     const t = await token();
     $('signin-box').hidden = !!t;
-    if (!t) { ME = null; $('mine').hidden = true; $('form').hidden = false; edit(null); $('save').disabled = true; msg('Sign in to save picks.', 'err'); return; }
+    if (!t) { ME = null; $('mine').hidden = true; edit(null); return; }
     const adminId = new URLSearchParams(location.search).get('id');
     const r = await post('/dp27/me', { accessToken: t, id: adminId || undefined });
     ME = r.success ? r : null;
-    if (!ME) { msg(r.error || 'Could not load your cemeteries.', 'err'); return; }
+    if (!ME) { edit(null); msg(r.error || 'Could not load your cemeteries.', 'err'); return; }
     renderMine();
   }
 
-  $('form').onsubmit = async ev => {
-    ev.preventDefault();
+  async function save() {
+    if ($('save').disabled) return;
+    for (const id of ['cemetery', 'name', 'phone']) if (!$(id).value.trim()) { msg('Fill in your cemetery name, your name and phone first.', 'err'); $(id).focus(); return; }
     const picks = {};
-    B.boxes.forEach(b => {
-      if (b.slug === 'death_row') {
-        const on = [...document.querySelectorAll('[data-slug=death_row] input:checked')].map(i => i.value);
-        picks.death_row = on[0] || ''; picks.death_row_2 = on[1] || '';
-      } else { const i = document.querySelector(`[data-slug="${b.slug}"] input:checked`); picks[b.slug] = i ? i.value : ''; }
-    });
-    const missing = B.boxes.filter(b => b.slug === 'death_row' ? !(picks.death_row && picks.death_row_2) : !picks[b.slug]);
-    document.querySelectorAll('.bx').forEach(x => x.classList.toggle('bad', missing.some(m => m.slug === x.dataset.slug)));
-    if (missing.length) { msg('Still to pick: ' + missing.map(m => m.name).join(', '), 'err'); missing[0] && document.querySelector(`[data-slug="${missing[0].slug}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    $('save').disabled = true; msg('Saving…');
+    B.boxes.forEach(b => { if (isRow(b)) { const a = P.death_row || []; picks.death_row = a[0] || ''; picks.death_row_2 = a[1] || ''; } else picks[b.slug] = P[b.slug] || ''; });
+    const missing = B.boxes.map((b, i) => [b, i]).filter(([b]) => !picked(b));
+    if (missing.length) { msg('Still to pick: ' + missing.map(([b]) => b.name).join(', '), 'err'); go(missing[0][1]); return; }
+    $('save').disabled = $('next').disabled = true; msg('Saving…');
     const r = await post('/dp27/save', { accessToken: await token(), id: cur ? cur.id : null, cemetery: $('cemetery').value, name: $('name').value,
-      phone: $('phone').value, email: ME && ME.admin ? $('email').value : undefined, picks, writeIn: $('writein').value });
-    $('save').disabled = false;
+      phone: $('phone').value, email: ME && ME.admin ? $('email').value : undefined, picks, writeIn: P.writeIn || '' });
+    $('save').disabled = $('next').disabled = false;
     if (!r.success) { msg(r.error || 'Could not save.', 'err'); return; }
     cur = { id: r.id };
     await loadMe();
     msg((r.created ? 'Cemetery created!' : 'Picks saved!') + ' A copy is on its way to your email.', 'ok');
-  };
+  }
 
   (async () => {
     const r = await fetch(AASN_API_URL + '/dp27/boxes').then(x => x.json()).catch(() => ({ success: false }));
