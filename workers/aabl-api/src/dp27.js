@@ -304,6 +304,26 @@ async function admin(env, ctx, deps, body) {
     await DB.batch(stmts);
     return { success: true };
   }
+  if (body.action === 'picks') {
+    const id = Number(body.id);
+    const rows = await all(`SELECT k.category, k.celeb, c.name AS box, (SELECT dod FROM prelock_deaths d WHERE d.celeb = k.celeb) AS died
+      FROM picks k LEFT JOIN categories c ON c.slug = k.category WHERE k.player_id = ? ORDER BY c.sort, k.category`, id);
+    return { success: true, picks: rows.map(r => ({ box: r.category === 'death_row_2' ? 'Death Row (2nd)' : r.category === 'death_row' ? 'Death Row (1st)' : r.box, celeb: r.celeb, died: r.died })) };
+  }
+  if (body.action === 'delete') {
+    // The admin page asks "are you sure?" first; a copy is kept in removed_players.
+    const id = Number(body.id);
+    const p = await DB.prepare('SELECT * FROM players WHERE id = ?').bind(id).first();
+    if (!p) return { success: false, error: 'Not found.' };
+    const picks = await all('SELECT category, celeb FROM picks WHERE player_id = ?', id);
+    await DB.batch([
+      DB.prepare('CREATE TABLE IF NOT EXISTS removed_players(removed_at TEXT, player TEXT, picks TEXT)'),
+      DB.prepare("INSERT INTO removed_players VALUES (datetime('now'), ?, ?)").bind(JSON.stringify(p), JSON.stringify(picks)),
+      DB.prepare('DELETE FROM picks WHERE player_id = ?').bind(id),
+      DB.prepare('DELETE FROM players WHERE id = ?').bind(id)
+    ]);
+    return { success: true, removed: p.cemetery };
+  }
   if (body.action === 'watch') {
     const r = await deps.watch();
     return { success: true, checked: r.checked, matched: r.matched, found: (r.found || []).length };
@@ -325,7 +345,13 @@ export async function dp27Route(request, env, ctx, url, deps) {
       const user = await deps.verifyUser(env, String(body.accessToken || ''));
       if (!user) return deps.json(request, env, { success: false, error: 'Please sign in again.' });
       const emails = [...user.emails];
-      return deps.json(request, env, { success: true, emails, admin: await deps.isAdminEmail(emails), entries: await entriesFor(env.DB27, emails) });
+      const isAdmin = await deps.isAdminEmail(emails);
+      if (isAdmin && body.id) {
+        const p = await env.DB27.prepare('SELECT email FROM players WHERE id = ?').bind(Number(body.id)).first();
+        const list = p ? (await entriesFor(env.DB27, [String(p.email).toLowerCase()])).filter(e => e.id === Number(body.id)) : [];
+        return deps.json(request, env, { success: true, emails, admin: true, asAdmin: true, entries: list });
+      }
+      return deps.json(request, env, { success: true, emails, admin: isAdmin, entries: await entriesFor(env.DB27, emails) });
     }
     if (url.pathname === '/dp27/save' && request.method === 'POST') return deps.json(request, env, await save(env, deps, body));
     if (url.pathname === '/dp27/admin' && request.method === 'POST') return deps.json(request, env, await admin(env, ctx, deps, body));

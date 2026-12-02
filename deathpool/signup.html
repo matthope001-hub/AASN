@@ -153,6 +153,7 @@
     const list = (ME && ME.entries) || [];
     $('mine').hidden = !ME;
     $('me-email').textContent = ME ? ME.emails.join(', ') : '';
+    if (ME && ME.asAdmin) { $('tabs').innerHTML = '<span class="msg ok">ADMIN: editing ' + esc(list[0] ? list[0].cemetery : 'unknown') + ' · <a href="admin2027.html">back to admin</a></span>'; $('email-wrap').hidden = false; edit(list[0]); return; }
     $('tabs').innerHTML = list.map(e => `<button type="button" data-id="${e.id}">${esc(e.cemetery)}${e.needsRepick.length ? ' ⚠' : ''}</button>`).join('') +
       '<button type="button" data-id="new">+ NEW CEMETERY</button>';
     $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => edit(list.find(e => String(e.id) === b.dataset.id)));
@@ -164,7 +165,8 @@
     const t = await token();
     $('signin-box').hidden = !!t;
     if (!t) { ME = null; $('mine').hidden = true; $('form').hidden = false; edit(null); $('save').disabled = true; msg('Sign in to save picks.', 'err'); return; }
-    const r = await post('/dp27/me', { accessToken: t });
+    const adminId = new URLSearchParams(location.search).get('id');
+    const r = await post('/dp27/me', { accessToken: t, id: adminId || undefined });
     ME = r.success ? r : null;
     if (!ME) { msg(r.error || 'Could not load your cemeteries.', 'err'); return; }
     renderMine();

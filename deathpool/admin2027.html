@@ -126,10 +126,26 @@
       : '<p class="small">Nothing to approve.</p>';
     const paid = s.players.filter(p => p.paid).length;
     $('pl-sub').textContent = `${s.players.length} CEMETERIES · ${paid} PAID · $${paid * 20} IN THE POT`;
-    $('pl').innerHTML = '<table><thead><tr><th>PAID</th><th>CEMETERY</th><th>NAME</th><th class="hide-sm">EMAIL</th><th class="hide-sm">PHONE</th><th>WRITE-IN</th><th class="num">PICKS</th></tr></thead><tbody>' +
+    $('pl').innerHTML = '<table><thead><tr><th>PAID</th><th>CEMETERY</th><th>NAME</th><th class="hide-sm">EMAIL</th><th class="hide-sm">PHONE</th><th>WRITE-IN</th><th class="num">PICKS</th><th></th></tr></thead><tbody>' +
       s.players.map(p => `<tr><td><input type="checkbox" data-id="${p.id}"${p.paid ? ' checked' : ''}></td><td>${esc(p.cemetery)}</td><td>${esc(p.name)}</td>` +
         `<td class="hide-sm small">${esc(p.email)}</td><td class="hide-sm small">${esc(p.phone)}</td><td class="small">${esc(p.write_in || '—')}${p.write_in ? ' (' + esc(p.write_in_status || 'pending') + ')' : ''}</td>` +
-        `<td class="num">${p.n}${p.dead ? ` <span class="warn">⚠ ${p.dead} dead</span>` : ''}</td></tr>`).join('') + '</tbody></table>';
+        `<td class="num">${p.n}${p.dead ? ` <span class="warn">⚠ ${p.dead} dead</span>` : ''}</td>` +
+        `<td class="row"><button type="button" class="go sm grey" data-view="${p.id}">PICKS</button><a class="go sm grey" style="display:inline-flex;align-items:center;text-decoration:none" href="signup.html?id=${p.id}">EDIT</a>` +
+        `<button type="button" class="go sm" style="background:#5a2a2a;color:#FFB4AB" data-del="${p.id}" data-name="${esc(p.cemetery)}">DELETE</button></td></tr>` +
+        `<tr id="pk-${p.id}" hidden><td colspan="8"></td></tr>`).join('') + '</tbody></table>';
+    document.querySelectorAll('[data-view]').forEach(b => b.onclick = async () => {
+      const tr = $('pk-' + b.dataset.view);
+      if (!tr.hidden) { tr.hidden = true; return; }
+      const r = await api('picks', { id: b.dataset.view });
+      tr.firstElementChild.innerHTML = r.success ? '<div class="small" style="columns:2;column-gap:24px">' + r.picks.map(k => `<div>${esc(k.box)}: <b>${esc(k.celeb)}</b>${k.died ? ' <span class="warn">(died ' + esc(k.died) + ')</span>' : ''}</div>`).join('') + '</div>' : esc(r.error || 'Failed.');
+      tr.hidden = false;
+    });
+    document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('Delete the cemetery "' + b.dataset.name + '" and all its picks?\nA copy is kept in the database (removed_players).')) return;
+      const r = await api('delete', { id: b.dataset.del });
+      if (!r.success) alert(r.error || 'Failed.');
+      load();
+    });
     document.querySelectorAll('#pl input[data-id]').forEach(i => i.onchange = () => api('paid', { id: i.dataset.id, paid: i.checked }).then(load));
     document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => record(b.dataset.rec, b.dataset.dod));
     document.querySelectorAll('[data-dis]').forEach(b => b.onclick = async () => { await api('dismiss', { celeb: b.dataset.dis }); load(); });
