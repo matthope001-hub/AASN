@@ -259,6 +259,48 @@ async function admin(env, ctx, deps, body) {
     await DB.prepare("UPDATE death_alerts SET status = 'dismissed' WHERE celeb = ?").bind(String(body.celeb || '')).run();
     return { success: true };
   }
+  // Box editor: only while registration is closed, so boxes never change once people can sign up.
+  if (['boxes', 'swap', 'editceleb'].includes(body.action)) {
+    const c = await cfg(DB);
+    if (body.action !== 'boxes' && c.open) return { success: false, error: 'Close registration first. Boxes can only change while sign-ups are closed.' };
+    if (body.action === 'boxes') {
+      const cats = await all('SELECT slug, name FROM categories ORDER BY sort');
+      const rows = await all('SELECT o.slug, c.name, c.dob, c.details, c.wiki, c.black FROM category_options o JOIN celebs c ON c.name = o.celeb ORDER BY o.rowid');
+      return { success: true, open: c.open, boxes: cats.filter(x => !['write_in', 'death_row_2'].includes(x.slug)).map(x => ({ slug: x.slug, name: x.name, options: rows.filter(r => r.slug === x.slug) })) };
+    }
+    const clean = v => String(v ?? '').trim();
+    const dob = clean(body.dob), notes = clean(body.notes).slice(0, 400), wiki = clean(body.wiki), black = body.black ? 1 : 0;
+    if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return { success: false, error: 'Birth date must be YYYY-MM-DD.' };
+    if (wiki && !/^https?:\/\//.test(wiki)) return { success: false, error: 'Wikipedia link must start with https://' };
+    if (body.action === 'editceleb') {
+      const name = clean(body.name);
+      if (!(await DB.prepare('SELECT 1 FROM celebs WHERE name = ?').bind(name).first())) return { success: false, error: 'Not found.' };
+      await DB.prepare('UPDATE celebs SET dob = ?, details = ?, wiki = ?, black = ? WHERE name = ?').bind(dob || null, notes, wiki || null, black, name).run();
+      if (body.slug === 'death_row') await DB.prepare('UPDATE death_row SET dob = ? WHERE name = ?').bind(dob || null, name).run();
+      return { success: true };
+    }
+    // swap: replace one option in a box with a new celeb (box stays at the same size)
+    const slug = clean(body.slug), out = clean(body.out), name = clean(body.name).replace(/\s+/g, ' ');
+    if (!name || !dob) return { success: false, error: 'New celeb needs a name and birth date.' };
+    if (!(await DB.prepare('SELECT 1 FROM category_options WHERE slug = ? AND celeb = ?').bind(slug, out).first())) return { success: false, error: out + ' is not in that box.' };
+    const dupe = await DB.prepare('SELECT o.slug FROM category_options o WHERE lower(o.celeb) = lower(?) AND o.celeb <> ?').bind(name, out).first();
+    if (dupe) return { success: false, error: name + ' is already in another box.' };
+    const cat = await DB.prepare('SELECT name FROM categories WHERE slug = ?').bind(slug).first();
+    const stmts = [
+      DB.prepare('DELETE FROM category_options WHERE slug = ? AND celeb = ?').bind(slug, out),
+      DB.prepare('DELETE FROM celebs WHERE name = ?').bind(out),
+      DB.prepare('INSERT OR REPLACE INTO celebs (name, dob, black, category, wiki, details) VALUES (?, ?, ?, ?, ?, ?)').bind(name, dob, black, slug === 'death_row' ? 'Death Row' : cat.name, wiki || null, notes),
+      DB.prepare('INSERT INTO category_options (slug, celeb) VALUES (?, ?)').bind(slug, name)
+    ];
+    if (slug === 'death_row') {
+      const date = clean(body.date), state = clean(body.state).toUpperCase().slice(0, 2);
+      if (!/^2027-\d{2}-\d{2}$/.test(date)) return { success: false, error: 'Death Row needs a 2027 execution date.' };
+      stmts.push(DB.prepare('DELETE FROM death_row WHERE name = ?').bind(out),
+        DB.prepare('INSERT OR REPLACE INTO death_row (name, dob, dod, expected, new_date, state, ref, notes) VALUES (?, ?, NULL, ?, NULL, ?, ?, NULL)').bind(name, dob, date, state, wiki || null));
+    }
+    await DB.batch(stmts);
+    return { success: true };
+  }
   if (body.action === 'watch') {
     const r = await deps.watch();
     return { success: true, checked: r.checked, matched: r.matched, found: (r.found || []).length };
