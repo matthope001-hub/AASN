@@ -173,7 +173,7 @@
 
 <script src="../shared/config.js"></script>
 <script src="../shared/auth.js?v=4"></script>
-<script src="../shared/version.js?v=7" defer></script>
+<script src="../shared/version.js?v=8" defer></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -380,6 +380,9 @@
     const r = await fetch(AASN_API_URL + '/dp27/boxes').then(x => x.json()).catch(() => ({ success: false }));
     if (!r.success) { $('st').textContent = 'COULD NOT LOAD'; return; }
     B = r;
+    // Oldest to youngest (fewest points first); Death Row by execution date, soonest first. Missing dates go last.
+    const key = (b, o) => (isRow(b) ? o.date : o.dob) || '9999';
+    B.boxes.forEach(b => b.options.sort((x, y) => key(b, x).localeCompare(key(b, y))));
     $('st').textContent = r.locked ? 'PICKS LOCKED' : r.open ? 'SIGN-UPS OPEN' : 'SIGN-UPS NOT OPEN YET';
     await loadMe();
     if (window.aasnAuth) aasnAuth.onChange(() => { cur = null; loadMe(); });
