@@ -58,7 +58,7 @@
   .win { flex: 1; border-radius: 4px; position: relative; overflow: hidden; box-shadow: 0 0 0 1px #0B0D10; }
   .ph { position: absolute; inset: 0; background: radial-gradient(90% 70% at 50% 30%, #2A3138, #12161B 75%); }
   .ph svg, .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
-  .slab.dead .ph, .slab.row .ph { filter: grayscale(1); } .slab.dead .ph { filter: grayscale(1) brightness(.7); }
+  .slab.dead .ph, .slab.drow .ph { filter: grayscale(1); } .slab.dead .ph { filter: grayscale(1) brightness(.7); }
   .face { all: unset; position: absolute; inset: 0; cursor: pointer; }
   .slab.dead .face { cursor: not-allowed; }
   .cred { position: absolute; right: 8px; bottom: 6px; font-size: 9px; color: #9AA4AF99; pointer-events: none; }
@@ -173,6 +173,7 @@
 
 <script src="../shared/config.js"></script>
 <script src="../shared/auth.js?v=4"></script>
+<script src="../shared/version.js?v=7" defer></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -217,7 +218,7 @@
     const mine = row ? (P.death_row || []).includes(o.name) : P[b.slug] === o.name;
     const back = flipped === i;
     const ex = exact(o.dob), title = wikiTitle(o.wiki), img = title && photos.get(title);
-    let cls = 'slab' + (row ? ' row' : ''), tp, nm = o.name, right;
+    let cls = 'slab' + (row ? ' drow' : ''), tp, nm = o.name, right;
     if (dead) {
       cls += ' dead'; tp = `Died ${fmtD(o.died)}, before the lock`;
       if (mine) nm = 'Pick again';
