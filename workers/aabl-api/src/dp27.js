@@ -93,10 +93,13 @@ async function save(env, deps, body) {
 
   const cemetery = String(body.cemetery || '').trim().replace(/\s+/g, ' ').slice(0, 60);
   const name = String(body.name || '').trim().slice(0, 80);
-  const phone = String(body.phone || '').trim().slice(0, 30);
+  // Phone: keep digits only, drop a leading 1, must be exactly 10 digits, stored as ###-###-####.
+  let pd = String(body.phone || '').replace(/\D/g, '');
+  if (pd.length === 11 && pd[0] === '1') pd = pd.slice(1);
+  const phone = pd.length === 10 ? `${pd.slice(0, 3)}-${pd.slice(3, 6)}-${pd.slice(6)}` : '';
   if (!cemetery) return { success: false, error: 'Enter a cemetery name.' };
   if (!name) return { success: false, error: 'Enter your name.' };
-  if (String(phone).replace(/\D/g, '').length < 10) return { success: false, error: 'Enter a valid phone number (###-###-####).' };
+  if (!phone) return { success: false, error: 'Enter a valid phone number (###-###-####).' };
 
   const id = body.id ? Number(body.id) : null;
   let existing = null;

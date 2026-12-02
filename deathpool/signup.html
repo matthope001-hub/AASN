@@ -137,7 +137,7 @@
       <div class="row">
         <label class="f">Cemetery name<input type="text" id="cemetery" maxlength="60" required></label>
         <label class="f">Your name<input type="text" id="name" maxlength="80" required></label>
-        <label class="f">Phone (###-###-####)<input type="tel" id="phone" maxlength="30" required></label>
+        <label class="f">Phone (###-###-####)<input type="tel" id="phone" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="905-555-1234" required></label>
         <label class="f" id="email-wrap" hidden>Email (admin only)<input type="text" id="email" maxlength="120"></label>
       </div>
       <p class="msg" id="paid-line" style="margin-top:8px"></p>
@@ -228,16 +228,17 @@
       tp = mine ? (row ? 'Your pick, Death Row' : 'Your pick, ' + b.name) : back ? 'Certified alive' : row ? 'Death Row' + (o.state ? ', ' + o.state : '') : b.name;
       right = row ? `${fmtMD(o.date)}<small>2027 date</small>` : `${o.age ?? '—'}<small>Age</small>`;
     }
-    const pts = ex != null ? (100 - ex).toFixed(2) : '—';
+    const mum = !row && isMummy(b); // Mummy's Curse: always −10, but still show birth date and exact age
+    const pts = mum ? '−10' : ex != null ? (100 - ex).toFixed(2) : '—';
     const cta = dead ? 'Not available' : mine ? (row ? 'Remove pick' : 'Picked') : 'Pick ' + o.name.split(' ')[0];
     const face = `<button type="button" class="face" data-pick="${i}" aria-label="${dead ? esc(o.name) + ' died, not available' : (mine ? 'Picked: ' : 'Pick ') + esc(o.name)}"${dead ? ' aria-disabled="true"' : ''}>` +
       `<div class="ph">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SIL}</div></button>` +
       (img ? '<span class="cred">Photo: Wikipedia</span>' : '');
-    const bk = `<div class="back"><p class="cap">${row ? 'Scheduled' : 'If they die today'}</p>` +
+    const bk = `<div class="back"><p class="cap">${row ? 'Scheduled' : mum ? 'If they die today (Mummy’s Curse)' : 'If they die today'}</p>` +
       `<p class="nm lpt">${row ? esc(fmtMD(o.date)) : pts}</p>` +
       `<div class="kv"><span class="dim">Born</span><b>${esc(fmtD(o.dob))}</b></div>` +
       `<div class="kv"><span class="dim">Exact age</span><b class="n">${ex != null ? ex.toFixed(2) : '—'}</b></div>` +
-      (row ? `<div class="kv"><span class="dim">State</span><b>${esc(o.state || '—')}</b></div>` : `<div class="kv"><span class="dim">Mummy's Curse</span><b>${isMummy(b) ? 'Yes, −10' : 'No'}</b></div>`) +
+      (row ? `<div class="kv"><span class="dim">State</span><b>${esc(o.state || '—')}</b></div>` : `<div class="kv"><span class="dim">Mummy's Curse</span><b>${mum ? 'Yes, −10' : 'No'}</b></div>`) +
       (o.notes ? `<p class="txt">${esc(o.notes)}</p>` : '') +
       `<button type="button" class="pk" data-pick="${i}"${dead || !canEdit() ? ' disabled' : ''}>${esc(cta)}</button></div>`;
     return `<div class="${cls}"><div class="lbl"><div style="flex:1;min-width:0"><p class="tp">${esc(tp)}</p><p class="nm lnm">${esc(nm)}</p></div>` +
@@ -300,6 +301,10 @@
   $('prev').onclick = () => go(step - 1);
   $('next').onclick = () => step === steps() - 1 ? save() : go(step + 1);
   $('save').onclick = () => save();
+  // Phone: format as ###-###-#### while typing (10 digits max, a leading 1 is dropped).
+  const fmtPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); d = d.slice(0, 10);
+    return d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
+  $('phone').oninput = () => { $('phone').value = fmtPhone($('phone').value); };
 
   // ---------- Entries ----------
   function edit(e) {
@@ -308,7 +313,7 @@
     $('f-title').textContent = e ? 'EDIT ' + e.cemetery.toUpperCase() : 'NEW CEMETERY';
     $('cemetery').value = e ? e.cemetery : '';
     $('name').value = e ? e.name : '';
-    $('phone').value = e ? e.phone : '';
+    $('phone').value = e ? fmtPhone(e.phone) : '';
     $('email').value = e ? e.email : '';
     $('paid-line').textContent = e ? (e.paid ? 'Paid ✓' : 'Not paid yet. $20 due by Jan 14.') : '';
     const pk = (e && e.picks) || {};
@@ -355,6 +360,7 @@
   async function save() {
     if ($('save').disabled) return;
     for (const id of ['cemetery', 'name', 'phone']) if (!$(id).value.trim()) { msg('Fill in your cemetery name, your name and phone first.', 'err'); $(id).focus(); return; }
+    if ($('phone').value.replace(/\D/g, '').length !== 10) { msg('Phone number needs 10 digits (###-###-####).', 'err'); $('phone').focus(); return; }
     const picks = {};
     B.boxes.forEach(b => { if (isRow(b)) { const a = P.death_row || []; picks.death_row = a[0] || ''; picks.death_row_2 = a[1] || ''; } else picks[b.slug] = P[b.slug] || ''; });
     const missing = B.boxes.map((b, i) => [b, i]).filter(([b]) => !picked(b));
