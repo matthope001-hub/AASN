@@ -145,6 +145,9 @@ async function save(env, deps, body) {
   let wStatus = '';
   if (writeIn) wStatus = existing && (existing.write_in || '').toLowerCase() === writeIn.toLowerCase() && existing.write_in_status !== 'rejected' ? existing.write_in_status || 'pending' : 'pending';
 
+  // Old picks, so an edit email can list exactly what changed.
+  const before = existing ? Object.fromEntries((await DB.prepare('SELECT category, celeb FROM picks WHERE player_id = ?').bind(id).all()).results.map(r => [r.category, r.celeb])) : null;
+
   const now = new Date().toISOString();
   let pid = id;
   if (existing) {
@@ -165,13 +168,26 @@ async function save(env, deps, body) {
     const names = Object.fromEntries(all.map(b => [b.slug, b.name]));
     const rows = out.map(([cat, celeb]) => [cat === 'death_row_2' ? 'Death Row (2nd pick)' : cat === 'death_row' ? 'Death Row (1st pick)' : names[cat], celeb]);
     if (writeIn) rows.push(['Celebrity Write-In', writeIn + (wStatus === 'approved' ? '' : ' (pending approval)')]);
-    const text = `Your Death Pool 2027 picks for "${cemetery}":\n\n` + rows.map(r => `${r[0]}: ${r[1]}`).join('\n') +
+    // On an edit: list each box whose pick changed (old -> new), plus a changed write-in.
+    const changes = [];
+    if (before) {
+      out.forEach(([cat, celeb], i) => { if ((before[cat] || '') !== celeb) changes.push([rows[i][0], before[cat] || '(none)', celeb]); });
+      if ((existing.write_in || '') !== (writeIn || '')) changes.push(['Celebrity Write-In', existing.write_in || '(none)', writeIn || '(none)']);
+    }
+    const chText = !before ? '' : changes.length
+      ? `You changed ${changes.length} pick${changes.length === 1 ? '' : 's'}:\n` + changes.map(c => `${c[0]}: ${c[1]} -> ${c[2]}`).join('\n') + '\n\n'
+      : 'No picks changed (details only).\n\n';
+    const chHtml = !before ? '' : changes.length
+      ? `<p><b>You changed ${changes.length} pick${changes.length === 1 ? '' : 's'}:</b></p><table cellpadding="4" style="border-collapse:collapse">` +
+        changes.map(c => `<tr><td style="color:#666">${h(c[0])}</td><td><s style="color:#999">${h(c[1])}</s> &rarr; <b>${h(c[2])}</b></td></tr>`).join('') + '</table>'
+      : '<p>No picks changed (details only).</p>';
+    const text = chText + `Your ${before ? 'updated ' : ''}Death Pool 2027 picks for "${cemetery}":\n\n` + rows.map(r => `${r[0]}: ${r[1]}`).join('\n') +
       `\n\nYou can change them until Jan 14, 2027 at 11:59 pm Eastern: ${SIGNUP(env)}\nEntry: $20 by e-transfer to matt.hope@rocketmail.com (security answer DEATHPOOL) by Jan 14.`;
-    const html = `<p>Your Death Pool 2027 picks for <b>${h(cemetery)}</b>:</p><table cellpadding="4" style="border-collapse:collapse">` +
+    const html = chHtml + `<p>Your ${before ? 'updated ' : ''}Death Pool 2027 picks for <b>${h(cemetery)}</b>:</p><table cellpadding="4" style="border-collapse:collapse">` +
       rows.map(r => `<tr><td style="color:#666">${h(r[0])}</td><td><b>${h(r[1])}</b></td></tr>`).join('') +
       `</table><p>You can change them until <b>Jan 14, 2027 at 11:59 pm Eastern</b> on the <a href="${SIGNUP(env)}">sign-up page</a>.</p>` +
       `<p>Entry: $20 by e-transfer to matt.hope@rocketmail.com (security answer DEATHPOOL) by Jan 14.</p>`;
-    await deps.gmailSend(env, email, `Death Pool 2027: your picks for ${cemetery}`, text, html, { from: from(env) }).catch(e => console.log('DP27 picks email: ' + e));
+    await deps.gmailSend(env, email, `Death Pool 2027: ${before ? 'updated picks' : 'your picks'} for ${cemetery}`, text, html, { from: from(env) }).catch(e => console.log('DP27 picks email: ' + e));
   }
   return { success: true, id: pid, created: !existing };
 }
