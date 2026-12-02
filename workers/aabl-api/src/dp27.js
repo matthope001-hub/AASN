@@ -32,6 +32,9 @@ async function ensure(DB) {
   const add = [['write_in', 'TEXT'], ['write_in_status', 'TEXT'], ['updated', 'TEXT']].filter(([n]) => !cols.includes(n));
   const stmts = add.map(([n, t]) => DB.prepare(`ALTER TABLE players ADD COLUMN ${n} ${t}`));
   stmts.push(DB.prepare('CREATE TABLE IF NOT EXISTS prelock_deaths(celeb TEXT PRIMARY KEY, dod TEXT, recorded_at TEXT)'));
+  // Optional photo link per celeb (used when the Wikipedia page has no picture).
+  const ccols = (await DB.prepare('PRAGMA table_info(celebs)').all()).results.map(c => c.name);
+  if (!ccols.includes('photo')) stmts.push(DB.prepare('ALTER TABLE celebs ADD COLUMN photo TEXT'));
   await DB.batch(stmts);
   ready = true;
 }
@@ -47,7 +50,7 @@ function ageOn(dob, onIso) {
 async function boxes(DB) {
   const [cats, opts, dead, rowInfo] = await Promise.all([
     DB.prepare('SELECT slug, name, descr, sort FROM categories ORDER BY sort').all(),
-    DB.prepare('SELECT o.slug, c.name, c.dob, c.details, c.wiki FROM category_options o JOIN celebs c ON c.name = o.celeb ORDER BY o.rowid').all(),
+    DB.prepare('SELECT o.slug, c.name, c.dob, c.details, c.wiki, c.photo FROM category_options o JOIN celebs c ON c.name = o.celeb ORDER BY o.rowid').all(),
     DB.prepare('SELECT celeb, dod FROM prelock_deaths').all(),
     DB.prepare('SELECT name, expected, state FROM death_row').all()
   ]);
@@ -55,7 +58,7 @@ async function boxes(DB) {
   const rowMap = new Map(rowInfo.results.map(r => [r.name, r]));
   const by = {};
   for (const o of opts.results) (by[o.slug] ||= []).push({
-    name: o.name, dob: o.dob || null, age: ageOn(o.dob, '2027-01-01'), notes: o.details || '', wiki: o.wiki || '',
+    name: o.name, dob: o.dob || null, age: ageOn(o.dob, '2027-01-01'), notes: o.details || '', wiki: o.wiki || '', photo: o.photo || '',
     died: deadMap.get(o.name) || null, ...(rowMap.has(o.name) ? { date: rowMap.get(o.name).expected, state: rowMap.get(o.name).state } : {})
   });
   return cats.results.filter(c => !['write_in', 'death_row_2'].includes(c.slug))
@@ -284,19 +287,20 @@ async function admin(env, ctx, deps, body) {
     if (body.action !== 'boxes' && c.open) return { success: false, error: 'Close registration first. Boxes can only change while sign-ups are closed.' };
     if (body.action === 'boxes') {
       const cats = await all('SELECT slug, name FROM categories ORDER BY sort');
-      const rows = await all('SELECT o.slug, c.name, c.dob, c.details, c.wiki, c.black FROM category_options o JOIN celebs c ON c.name = o.celeb ORDER BY o.rowid');
+      const rows = await all('SELECT o.slug, c.name, c.dob, c.details, c.wiki, c.black, c.photo FROM category_options o JOIN celebs c ON c.name = o.celeb ORDER BY o.rowid');
       await DB.prepare('CREATE TABLE IF NOT EXISTS standby(slug TEXT, name TEXT PRIMARY KEY, dob TEXT, wiki TEXT, details TEXT, black INTEGER DEFAULT 0)').run();
       const standby = await all('SELECT * FROM standby ORDER BY slug, name');
       return { success: true, open: c.open, standby, boxes: cats.filter(x => !['write_in', 'death_row_2'].includes(x.slug)).map(x => ({ slug: x.slug, name: x.name, options: rows.filter(r => r.slug === x.slug) })) };
     }
     const clean = v => String(v ?? '').trim();
-    const dob = clean(body.dob), notes = clean(body.notes).slice(0, 400), wiki = clean(body.wiki), black = body.black ? 1 : 0;
+    const dob = clean(body.dob), notes = clean(body.notes).slice(0, 400), wiki = clean(body.wiki), black = body.black ? 1 : 0, photo = clean(body.photo).slice(0, 500);
     if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return { success: false, error: 'Birth date must be YYYY-MM-DD.' };
     if (wiki && !/^https?:\/\//.test(wiki)) return { success: false, error: 'Wikipedia link must start with https://' };
+    if (photo && !/^https:\/\//.test(photo)) return { success: false, error: 'Photo link must start with https://' };
     if (body.action === 'editceleb') {
       const name = clean(body.name);
       if (!(await DB.prepare('SELECT 1 FROM celebs WHERE name = ?').bind(name).first())) return { success: false, error: 'Not found.' };
-      await DB.prepare('UPDATE celebs SET dob = ?, details = ?, wiki = ?, black = ? WHERE name = ?').bind(dob || null, notes, wiki || null, black, name).run();
+      await DB.prepare('UPDATE celebs SET dob = ?, details = ?, wiki = ?, black = ?, photo = ? WHERE name = ?').bind(dob || null, notes, wiki || null, black, photo || null, name).run();
       if (body.slug === 'death_row') await DB.prepare('UPDATE death_row SET dob = ? WHERE name = ?').bind(dob || null, name).run();
       return { success: true };
     }
@@ -310,7 +314,7 @@ async function admin(env, ctx, deps, body) {
     const stmts = [
       DB.prepare('DELETE FROM category_options WHERE slug = ? AND celeb = ?').bind(slug, out),
       DB.prepare('DELETE FROM celebs WHERE name = ?').bind(out),
-      DB.prepare('INSERT OR REPLACE INTO celebs (name, dob, black, category, wiki, details) VALUES (?, ?, ?, ?, ?, ?)').bind(name, dob, black, slug === 'death_row' ? 'Death Row' : cat.name, wiki || null, notes),
+      DB.prepare('INSERT OR REPLACE INTO celebs (name, dob, black, category, wiki, details, photo) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(name, dob, black, slug === 'death_row' ? 'Death Row' : cat.name, wiki || null, notes, photo || null),
       DB.prepare('INSERT INTO category_options (slug, celeb) VALUES (?, ?)').bind(slug, name)
     ];
     if (slug === 'death_row') {

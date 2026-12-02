@@ -80,6 +80,7 @@
           <input type="text" id="ed-name" class="grow" placeholder="Name">
           <input type="date" id="ed-dob" title="Birth date">
           <input type="text" id="ed-wiki" class="grow" placeholder="Wikipedia link">
+          <input type="text" id="ed-photo" class="grow" placeholder="Photo link (optional, https://…)" title="Used on the sign-up card instead of the Wikipedia photo">
           <label class="msg"><input type="checkbox" id="ed-black"> Black (for B9)</label>
         </div>
         <div class="row" id="ed-row" hidden style="margin-top:8px">
@@ -173,7 +174,7 @@
     BX = r.boxes; SB = r.standby || [];
     $('bx-sub').textContent = r.open ? 'LOCKED — SIGN-UPS ARE OPEN' : 'EDIT ONLY WHILE SIGN-UPS ARE CLOSED · EVERY BOX STAYS AT 10';
     $('bx').innerHTML = BX.map((b, bi) => `<details><summary><b>${esc(b.name)}</b> <span class="small">(${b.options.length})</span></summary><table><tbody>` +
-      b.options.map((o, oi) => `<tr><td><b>${esc(o.name)}</b><br><span class="small">${esc(o.dob || '?')} · ${esc(o.details || '')}</span></td><td class="row">` +
+      b.options.map((o, oi) => `<tr><td><b>${esc(o.name)}</b><br><span class="small">${esc(o.dob || '?')}${o.photo ? ' · 📷 photo link' : ''} · ${esc(o.details || '')}</span></td><td class="row">` +
         (r.open ? '' : `<button type="button" class="go sm grey" data-ed="${bi},${oi}">EDIT</button><button type="button" class="go sm" data-sw="${bi},${oi}">REPLACE</button>`) + '</td></tr>').join('') + '</tbody></table></details>').join('');
     document.querySelectorAll('[data-ed],[data-sw]').forEach(btn => btn.onclick = () => {
       const [bi, oi] = (btn.dataset.ed || btn.dataset.sw).split(',').map(Number), b = BX[bi], o = b.options[oi], swap = !!btn.dataset.sw;
@@ -181,7 +182,7 @@
       $('ed').hidden = false; $('ed-msg').textContent = '';
       $('ed-title').textContent = swap ? `Replace ${o.name} in ${b.name} with:` : `Edit ${o.name} (${b.name})`;
       $('ed-name').value = swap ? '' : o.name; $('ed-name').disabled = !swap;
-      $('ed-dob').value = swap ? '' : (o.dob || ''); $('ed-wiki').value = swap ? '' : (o.wiki || '');
+      $('ed-dob').value = swap ? '' : (o.dob || ''); $('ed-wiki').value = swap ? '' : (o.wiki || ''); $('ed-photo').value = swap ? '' : (o.photo || '');
       $('ed-notes').value = swap ? '' : (o.details || ''); $('ed-black').checked = !swap && !!o.black;
       $('ed-row').hidden = !(swap && b.slug === 'death_row'); $('ed-date').value = ''; $('ed-state').value = '';
       const sb = SB.filter(x => x.slug === b.slug);
@@ -194,7 +195,7 @@
   $('ed-cancel').onclick = () => { $('ed').hidden = true; ED = null; };
   $('ed-save').onclick = async () => {
     if (!ED) return;
-    const body = { slug: ED.slug, dob: $('ed-dob').value, wiki: $('ed-wiki').value, notes: $('ed-notes').value, black: $('ed-black').checked };
+    const body = { slug: ED.slug, dob: $('ed-dob').value, wiki: $('ed-wiki').value, photo: $('ed-photo').value, notes: $('ed-notes').value, black: $('ed-black').checked };
     if (ED.swap) { if (!confirm(`Replace ${ED.name} with ${$('ed-name').value}?`)) return; Object.assign(body, { out: ED.name, name: $('ed-name').value, date: $('ed-date').value, state: $('ed-state').value }); }
     else body.name = ED.name;
     const r = await api(ED.swap ? 'swap' : 'editceleb', body);
@@ -215,6 +216,6 @@
   if (PW) load();
 })();
 </script>
-<script src="../shared/version.js?v=9" defer></script>
+<script src="../shared/version.js?v=10" defer></script>
 </body>
 </html>

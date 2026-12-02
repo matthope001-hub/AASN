@@ -173,7 +173,7 @@
 
 <script src="../shared/config.js"></script>
 <script src="../shared/auth.js?v=4"></script>
-<script src="../shared/version.js?v=9" defer></script>
+<script src="../shared/version.js?v=10" defer></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -204,7 +204,7 @@
   // ---------- Wikipedia photos (current box only, cached) ----------
   const wikiTitle = url => { try { const u = new URL(url); return /wikipedia\.org$/.test(u.hostname) && u.pathname.startsWith('/wiki/') ? decodeURIComponent(u.pathname.slice(6)) : null; } catch { return null; } };
   async function loadPhotos(b) {
-    const todo = b.options.map(o => wikiTitle(o.wiki)).filter(t => t && !photos.has(t));
+    const todo = b.options.filter(o => !o.photo).map(o => wikiTitle(o.wiki)).filter(t => t && !photos.has(t));
     if (!todo.length) return;
     todo.forEach(t => photos.set(t, ''));
     await Promise.all(todo.map(t => fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t))
@@ -217,7 +217,7 @@
     const row = isRow(b), dead = !!o.died;
     const mine = row ? (P.death_row || []).includes(o.name) : P[b.slug] === o.name;
     const back = flipped === i;
-    const ex = exact(o.dob), title = wikiTitle(o.wiki), img = title && photos.get(title);
+    const ex = exact(o.dob), title = wikiTitle(o.wiki), img = o.photo || (title && photos.get(title));
     let cls = 'slab' + (row ? ' drow' : ''), tp, nm = o.name, right;
     if (dead) {
       cls += ' dead'; tp = `Died ${fmtD(o.died)}, before the lock`;
@@ -234,7 +234,7 @@
     const cta = dead ? 'Not available' : mine ? (row ? 'Remove pick' : 'Picked') : 'Pick ' + o.name.split(' ')[0];
     const face = `<button type="button" class="face" data-pick="${i}" aria-label="${dead ? esc(o.name) + ' died, not available' : (mine ? 'Picked: ' : 'Pick ') + esc(o.name)}"${dead ? ' aria-disabled="true"' : ''}>` +
       `<div class="ph">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SIL}</div></button>` +
-      (img ? '<span class="cred">Photo: Wikipedia</span>' : '');
+      (img ? `<span class="cred">${o.photo ? 'Photo: added by web address' : 'Photo: Wikipedia'}</span>` : '');
     const bk = `<div class="back"><p class="cap">${row ? 'Scheduled' : mum ? 'If they die today (Mummy’s Curse)' : 'If they die today'}</p>` +
       `<p class="nm lpt">${row ? esc(fmtMD(o.date)) : pts}</p>` +
       `<div class="kv"><span class="dim">Born</span><b>${esc(fmtD(o.dob))}</b></div>` +
