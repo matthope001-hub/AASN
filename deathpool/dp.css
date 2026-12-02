@@ -178,8 +178,8 @@ details.mine-card[open] .ms-name { font-size: 30px; }
 .arr-card:hover { border-color: var(--g-line); }
 .arr-card:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
 .arr-card .nm { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
-.arr-card .arr-meta { width: 100%; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; }
-.arr-card .arr-meta .btag { margin: 0; }
+.arr-card .arr-tags { display: flex; flex-wrap: nowrap; gap: 4px; margin-top: -4px; }
+.arr-card .arr-tags .btag { margin: 0; }
 .arr-card .pt { font-family: var(--mono); font-weight: 700; color: var(--g); }
 .mini { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
 .mini > div { flex: 1; min-width: 0; }
