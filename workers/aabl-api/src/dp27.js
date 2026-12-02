@@ -79,6 +79,9 @@ async function syncWriteIns(DB) {
   return ps.length;
 }
 
+// Testers (config TESTERS, comma-separated emails) can sign up and save while sign-ups are closed.
+const isTester = (c, emails) => String(c.TESTERS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean).some(t => emails.includes(t));
+
 async function entriesFor(DB, emails) {
   if (!emails.length) return [];
   const ph = emails.map(() => '?').join(',');
@@ -106,7 +109,7 @@ async function save(env, deps, body) {
   const admin = await deps.isAdminEmail(emails);
   const c = await cfg(DB);
   if (!admin && c.locked) return { success: false, error: 'Picks are locked. The 2027 pool has started.' };
-  if (!admin && !c.open) return { success: false, error: 'Sign-ups are not open yet.' };
+  if (!admin && !c.open && !isTester(c, emails)) return { success: false, error: 'Sign-ups are not open yet.' };
 
   const cemetery = String(body.cemetery || '').trim().replace(/\s+/g, ' ').slice(0, 60);
   const name = String(body.name || '').trim().slice(0, 80);
@@ -401,7 +404,8 @@ export async function dp27Route(request, env, ctx, url, deps) {
         const list = p ? (await entriesFor(env.DB27, [String(p.email).toLowerCase()])).filter(e => e.id === Number(body.id)) : [];
         return deps.json(request, env, { success: true, emails, admin: true, asAdmin: true, entries: list });
       }
-      return deps.json(request, env, { success: true, emails, admin: isAdmin, entries: await entriesFor(env.DB27, emails) });
+      const tester = isTester(await cfg(env.DB27), emails.map(e => String(e).toLowerCase()));
+      return deps.json(request, env, { success: true, emails, admin: isAdmin, tester, entries: await entriesFor(env.DB27, emails) });
     }
     if (url.pathname === '/dp27/save' && request.method === 'POST') return deps.json(request, env, await save(env, deps, body));
     if (url.pathname === '/dp27/admin' && request.method === 'POST') return deps.json(request, env, await admin(env, ctx, deps, body));
