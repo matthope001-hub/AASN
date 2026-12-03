@@ -174,8 +174,8 @@
 
 <script src="../shared/config.js"></script>
 <script src="../shared/auth.js?v=4"></script>
-<script src="list2027.js?v=6" defer></script>
-<script src="../shared/version.js?v=24" defer></script>
+<script src="list2027.js?v=7" defer></script>
+<script src="../shared/version.js?v=25" defer></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -342,8 +342,8 @@
     const firstBad = B.boxes.findIndex(b => need.has(b.slug) || (isRow(b) && need.has('death_row_2')));
     step = firstBad >= 0 ? firstBad : 0; flipped = -1;
     draw();
-    msg(out ? 'Sign in to save picks.' : locked ? 'Picks are locked.' : closed ? 'Sign-ups are not open yet. You can look at the boxes now.'
-      : need.size ? 'One of your picks died before the start. Pick someone else in the red box.' : '', out || locked || closed || need.size ? 'err' : '');
+    msg(closed ? 'Preview only: sign-ups open mid-December. Browse the 2027 groups now.' : out ? 'Sign in to save picks.' : locked ? 'Picks are locked.'
+      : need.size ? 'One of your picks died before the start. Pick someone else in the red box.' : '', !closed && (out || locked || need.size) ? 'err' : '');
   }
 
   function renderMine() {

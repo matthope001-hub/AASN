@@ -100,12 +100,14 @@
   }
 
   // [data-dp27-gate] elements (2027 sign-up links) stay hidden until sign-ups open,
+  // [data-dp27-preview] elements show until sign-ups open,
   // except for the commissioner and testers when signed in.
   async function gate() {
-    const els = document.querySelectorAll('[data-dp27-gate]');
-    if (!els.length) return;
-    let show = false;
-    try { const r = await fetch(AASN_API_URL + '/dp27/boxes').then(x => x.json()); show = !!(r && r.open); } catch (e) {}
+    const els = document.querySelectorAll('[data-dp27-gate]'), prev = document.querySelectorAll('[data-dp27-preview]');
+    if (!els.length && !prev.length) return;
+    let open = false, show = false;
+    try { const r = await fetch(AASN_API_URL + '/dp27/boxes').then(x => x.json()); open = !!(r && r.open); } catch (e) {}
+    show = open;
     if (!show && window.aasnAuth) {
       const t = await aasnAuth.accessToken().catch(() => null);
       if (t) {
@@ -114,6 +116,8 @@
       }
     }
     els.forEach(e => { e.style.display = show ? (e.dataset.show || '') : 'none'; });
+    // Public preview link: everyone sees it until sign-ups open, then the Sign up link replaces it.
+    prev.forEach(e => { e.style.display = open ? 'none' : (e.dataset.show || ''); });
   }
   gate();
   if (window.aasnAuth && aasnAuth.onChange) aasnAuth.onChange(gate);
