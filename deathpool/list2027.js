@@ -17,81 +17,82 @@
     const [, r] = await Promise.all([loadLib(), fetch(AASN_API_URL + '/dp27/boxes').then(x => x.json())]);
     if (!r || !r.success) throw new Error('Could not load the pool list.');
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
-    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 36, CW = W - M * 2, BOT = H - 44;
-    const INK = [24, 24, 24], RED = [178, 34, 34], GREY = [110, 110, 110], ZEBRA = [244, 244, 244];
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 30, CW = W - M * 2, BOT = H - 36;
+    const INK = [24, 24, 24], RED = [178, 34, 34], GREY = [110, 110, 110], ZEBRA = [243, 243, 243];
     const font = (st, sz, col = INK) => { doc.setFont('helvetica', st); doc.setFontSize(sz); doc.setTextColor(...col); };
     const today = fmtD(new Date().toISOString().slice(0, 10));
-    let y = M;
-
-    // Title band
-    doc.setFillColor(...INK); doc.rect(0, 0, W, 78, 'F');
-    doc.setFillColor(...RED); doc.rect(0, 78, W, 4, 'F');
-    font('bold', 24, [255, 255, 255]); doc.text('DEATH POOL 2027', M, 42);
-    font('normal', 11, [200, 200, 200]); doc.text('The Pool List  -  every name you can pick', M, 62);
-    font('normal', 9, [200, 200, 200]); doc.text('List as of ' + today, W - M, 62, { align: 'right' });
-    y = 104;
-    font('normal', 9, GREY);
-    doc.splitTextToSize(clean('Pick one name in every category and 2 on Death Row. Picks lock Jan 14, 2027 at 11:59 pm Eastern. Ages shown are as of Jan 1, 2027; scoring uses exact age on the day of death. Sign-ups open soon at aasn.theaahl.ca.'), CW)
-      .forEach(l => { doc.text(l, M, y); y += 12; });
-    y += 8;
+    const PAD = 4, GAP = 12, PER_PAGE = 3;
 
     const cols = row => row
-      ? [['NAME', 150], ['EXECUTION', 78], ['BORN', 72], ['NOTES', CW - 300]]
-      : [['NAME', 150], ['AGE', 34], ['BORN', 72], ['NOTES', CW - 256]];
-    const PAD = 5, LH = 10;
-    const boxBar = (title, right) => {
-      doc.setFillColor(...INK); doc.rect(M, y, CW, 20, 'F');
-      doc.setFillColor(...RED); doc.rect(M, y, 4, 20, 'F');
-      font('bold', 10.5, [255, 255, 255]); doc.text(title, M + 12, y + 13.5);
-      font('normal', 8.5, [190, 190, 190]); doc.text(right, W - M - 8, y + 13.5, { align: 'right' });
-      y += 20;
-    };
-    const colHead = cs => {
-      let x = M; font('bold', 7, GREY);
-      cs.forEach(([t, w]) => { doc.text(t, x + PAD, y + 11); x += w; });
-      y += 15; doc.setDrawColor(200); doc.setLineWidth(0.5); doc.line(M, y, W - M, y);
-    };
-    const newPage = () => { doc.addPage(); y = M; };
+      ? [['NAME', 140], ['EXECUTION', 74], ['BORN', 64], ['NOTES', CW - 278]]
+      : [['NAME', 140], ['AGE', 30], ['BORN', 64], ['NOTES', CW - 234]];
 
-    r.boxes.forEach((b, i) => {
-      const row = b.slug === 'death_row', cs = cols(row);
+    // Lay out one box at a given text size; returns its rows and total height.
+    const layout = (b, i, fs) => {
+      const row = b.slug === 'death_row', cs = cols(row), lh = fs * 1.18;
       const key = o => (row ? o.date : o.dob) || '9999';
       const opts = [...b.options].sort((x, z) => key(x).localeCompare(key(z)));
-      const title = clean(`${i + 1}.  ${b.name}`), count = `${opts.length} names` + (row ? '  -  pick 2' : '');
-      const descr = b.descr ? doc.splitTextToSize(clean(b.descr), CW - 12) : [];
       const cells = opts.map(o => {
-        font('bold', 9); const name = doc.splitTextToSize(clean(o.name), cs[0][1] - PAD * 2);
-        font('normal', 8); const notes = doc.splitTextToSize(clean(o.notes || ''), cs[3][1] - PAD * 2);
-        const mid = row ? `${o.state || ''} ${fmtD(o.date)}`.trim() : String(o.age ?? '?');
-        return { o, name, mid, born: fmtD(o.dob), notes, h: Math.max(name.length + (o.died ? 1 : 0), notes.length, 1) * LH + 8 };
+        font('bold', fs + 0.5); const name = doc.splitTextToSize(clean(o.name), cs[0][1] - PAD * 2);
+        font('normal', fs - 0.5); let notes = doc.splitTextToSize(clean(o.notes || ''), cs[3][1] - PAD * 2);
+        if (notes.length > 3) { notes = notes.slice(0, 3); notes[2] = notes[2].replace(/\s*\S*$/, '') + '...'; }
+        const lines = Math.max(name.length + (o.died ? 1 : 0), notes.length, 1);
+        return { o, name, notes, mid: row ? `${o.state || ''} ${fmtD(o.date)}`.trim() : String(o.age ?? '?'), born: fmtD(o.dob), h: lines * lh + 5 };
       });
-      const headH = 20 + (descr.length ? descr.length * 11 + 6 : 0) + 15;
-      if (y + headH + (cells[0] ? cells[0].h : 0) > BOT) newPage();
-      else if (i) y += 14;
-      boxBar(title, count);
-      if (descr.length) { y += 12; font('italic', 8.5, GREY); descr.forEach(l => { doc.text(l, M + 6, y); y += 11; }); y -= 5; }
-      colHead(cs);
-      cells.forEach((c, k) => {
-        if (y + c.h > BOT) { newPage(); boxBar(title + '  (cont.)', count); colHead(cs); }
+      font('italic', 7.5); const descr = b.descr ? doc.splitTextToSize(clean(b.descr), CW - 12) : [];
+      const head = 18 + (descr.length ? descr.length * 9 + 4 : 0) + 13;
+      return { b, i, row, cs, fs, lh, cells, descr, h: head + cells.reduce((t, c) => t + c.h, 0) };
+    };
+
+    const draw = (L, y) => {
+      const title = clean(`${L.i + 1}.  ${L.b.name}`), count = `${L.cells.length} names` + (L.row ? '  -  pick 2' : '');
+      doc.setFillColor(...INK); doc.rect(M, y, CW, 18, 'F');
+      doc.setFillColor(...RED); doc.rect(M, y, 4, 18, 'F');
+      font('bold', 10, [255, 255, 255]); doc.text(title, M + 11, y + 12.3);
+      font('normal', 8, [190, 190, 190]); doc.text(count, W - M - 8, y + 12.3, { align: 'right' });
+      y += 18;
+      if (L.descr.length) { font('italic', 7.5, GREY); y += 9; L.descr.forEach(l => { doc.text(l, M + 6, y); y += 9; }); y -= 5; }
+      let x = M; font('bold', 6.5, GREY);
+      L.cs.forEach(([t, w]) => { doc.text(t, x + PAD, y + 9.5); x += w; });
+      y += 13; doc.setDrawColor(205); doc.setLineWidth(0.5); doc.line(M, y, W - M, y);
+      L.cells.forEach((c, k) => {
         if (k % 2) { doc.setFillColor(...ZEBRA); doc.rect(M, y, CW, c.h, 'F'); }
-        const ty = y + 4 + 8; let x = M;
-        font('bold', 9, c.o.died ? GREY : INK); doc.text(c.name, x + PAD, ty, { lineHeightFactor: LH / 9 });
-        if (c.o.died) { font('bold', 7, RED); doc.text('DIED - not available', x + PAD, ty + c.name.length * LH); }
-        x += cs[0][1];
-        font('normal', 8.5); doc.text(c.mid, x + PAD, ty); x += cs[1][1];
-        doc.text(c.born, x + PAD, ty); x += cs[2][1];
-        font('normal', 8, [70, 70, 70]); doc.text(c.notes, x + PAD, ty, { lineHeightFactor: LH / 8 });
+        const ty = y + 2.5 + L.fs; let x = M;
+        font('bold', L.fs + 0.5, c.o.died ? GREY : INK); doc.text(c.name, x + PAD, ty, { lineHeightFactor: L.lh / (L.fs + 0.5) });
+        if (c.o.died) { font('bold', 6.5, RED); doc.text('DIED - not available', x + PAD, ty + c.name.length * L.lh); }
+        x += L.cs[0][1];
+        font('normal', L.fs); doc.text(c.mid, x + PAD, ty); x += L.cs[1][1];
+        doc.text(c.born, x + PAD, ty); x += L.cs[2][1];
+        font('normal', L.fs - 0.5, [70, 70, 70]); doc.text(c.notes, x + PAD, ty, { lineHeightFactor: L.lh / (L.fs - 0.5) });
         y += c.h;
       });
-      doc.setDrawColor(200); doc.line(M, y, W - M, y);
+      doc.setDrawColor(205); doc.line(M, y, W - M, y);
+    };
+
+    // Title band (page 1 only, kept short so page 1 still holds 3 boxes).
+    doc.setFillColor(...INK); doc.rect(0, 0, W, 54, 'F');
+    doc.setFillColor(...RED); doc.rect(0, 54, W, 3, 'F');
+    font('bold', 19, [255, 255, 255]); doc.text('DEATH POOL 2027', M, 26);
+    font('normal', 9, [200, 200, 200]); doc.text(clean('The Pool List - pick one in every category and 2 on Death Row. Picks lock Jan 14, 2027, 11:59 pm Eastern.'), M, 42);
+    font('normal', 8, [200, 200, 200]); doc.text('As of ' + today + '  -  ages as of Jan 1, 2027', W - M, 26, { align: 'right' });
+
+    // Three whole boxes per page. One text size for the whole PDF: the largest that lets every page fit.
+    const boxes = r.boxes, pages = [];
+    for (let p = 0; p < boxes.length; p += PER_PAGE) pages.push({ p, top: p ? M : 70, group: boxes.slice(p, p + PER_PAGE) });
+    const fits = fs => pages.every(pg => pg.group.reduce((t, b, k) => t + layout(b, pg.p + k, fs).h, 0) + GAP * (pg.group.length - 1) <= BOT - pg.top);
+    let fs = 8.5; while (fs > 5.5 && !fits(fs)) fs -= 0.25;
+    pages.forEach((pg, n) => {
+      if (n) doc.addPage();
+      let y = pg.top;
+      pg.group.forEach((b, k) => { const L = layout(b, pg.p + k, fs); draw(L, y); y += L.h + GAP; });
     });
 
     const n = doc.getNumberOfPages();
     for (let p = 1; p <= n; p++) {
-      doc.setPage(p); doc.setDrawColor(210); doc.setLineWidth(0.5); doc.line(M, H - 30, W - M, H - 30);
-      font('normal', 7.5, GREY);
-      doc.text('Death Pool 2027  -  The Pool List  -  aasn.theaahl.ca', M, H - 18);
-      doc.text(`Page ${p} of ${n}`, W - M, H - 18, { align: 'right' });
+      doc.setPage(p); doc.setDrawColor(210); doc.setLineWidth(0.5); doc.line(M, H - 24, W - M, H - 24);
+      font('normal', 7, GREY);
+      doc.text('Death Pool 2027  -  The Pool List  -  aasn.theaahl.ca', M, H - 13);
+      doc.text(`Page ${p} of ${n}`, W - M, H - 13, { align: 'right' });
     }
     return doc;
   }
