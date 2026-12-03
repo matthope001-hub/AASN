@@ -18,7 +18,7 @@
     if (!r || !r.success) throw new Error('Could not load the pool list.');
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
     const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 30, CW = W - M * 2, BOT = H - 36;
-    const INK = [24, 24, 24], RED = [178, 34, 34], GREY = [110, 110, 110], ZEBRA = [243, 243, 243];
+    const INK = [24, 24, 24], RED = [178, 34, 34], GREY = [110, 110, 110], ZEBRA = [243, 243, 243], LINK = [22, 72, 160];
     const font = (st, sz, col = INK) => { doc.setFont('helvetica', st); doc.setFontSize(sz); doc.setTextColor(...col); };
     const today = fmtD(new Date().toISOString().slice(0, 10));
     const PAD = 4, GAP = 12, PER_PAGE = 3;
@@ -58,7 +58,9 @@
       L.cells.forEach((c, k) => {
         if (k % 2) { doc.setFillColor(...ZEBRA); doc.rect(M, y, CW, c.h, 'F'); }
         const ty = y + 2.5 + L.fs; let x = M;
-        font('bold', L.fs + 0.5, c.o.died ? GREY : INK); doc.text(c.name, x + PAD, ty, { lineHeightFactor: L.lh / (L.fs + 0.5) });
+        const url = /^https?:\/\//.test(c.o.wiki || '') ? c.o.wiki : '';
+        font('bold', L.fs + 0.5, c.o.died ? GREY : url ? LINK : INK); doc.text(c.name, x + PAD, ty, { lineHeightFactor: L.lh / (L.fs + 0.5) });
+        if (url) doc.link(x + PAD, y + 1, Math.max(...c.name.map(l => doc.getTextWidth(l))), c.name.length * L.lh + 2, { url });
         if (c.o.died) { font('bold', 6.5, RED); doc.text('DIED - not available', x + PAD, ty + c.name.length * L.lh); }
         x += L.cs[0][1];
         font('normal', L.fs); doc.text(c.mid, x + PAD, ty); x += L.cs[1][1];
@@ -73,7 +75,7 @@
     doc.setFillColor(...INK); doc.rect(0, 0, W, 54, 'F');
     doc.setFillColor(...RED); doc.rect(0, 54, W, 3, 'F');
     font('bold', 19, [255, 255, 255]); doc.text('DEATH POOL 2027', M, 26);
-    font('normal', 9, [200, 200, 200]); doc.text(clean('The Pool List - pick one in every category and 2 on Death Row. Picks lock Jan 14, 2027, 11:59 pm Eastern.'), M, 42);
+    font('normal', 9, [200, 200, 200]); doc.text(clean('The Pool List - pick one in every category and 2 on Death Row. Picks lock Jan 14, 2027, 11:59 pm Eastern. Click a name to open their page.'), M, 42);
     font('normal', 8, [200, 200, 200]); doc.text('As of ' + today + '  -  ages as of Jan 1, 2027', W - M, 26, { align: 'right' });
 
     // Three whole boxes per page. One text size for the whole PDF: the largest that lets every page fit.
