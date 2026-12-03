@@ -68,7 +68,7 @@
         show = !!(m && (m.admin || m.tester));
       }
     }
-    els.forEach(e => { e.style.display = show ? '' : 'none'; });
+    els.forEach(e => { e.style.display = show ? (e.dataset.show || '') : 'none'; });
   }
   gate();
   if (window.aasnAuth && aasnAuth.onChange) aasnAuth.onChange(gate);

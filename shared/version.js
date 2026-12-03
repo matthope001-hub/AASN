@@ -6,7 +6,7 @@
   var V = {
     aafl:      { name: 'AAFL',       v: '1.0.8', date: '2026-10-29' },
     aabl:      { name: 'AABL',       v: '1.0.4', date: '2026-10-29' },
-    deathpool: { name: 'Death Pool', v: '1.0.16', date: '2026-12-03' },
+    deathpool: { name: 'Death Pool', v: '1.0.17', date: '2026-12-03' },
     aasn:      { name: 'AASN',       v: '1.0.5', date: '2026-10-29' }
   };
   var m = location.pathname.match(/\/(aafl|aabl|deathpool)\//);
