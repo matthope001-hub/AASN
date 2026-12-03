@@ -98,6 +98,9 @@
   }
   @container (min-width: 1060px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .bttl { font-size: 44px; } }
   @media (min-width: 700px) { .prev { display: inline-flex; } }
+  /* Preview mode (sign-ups not open): cards and box navigation only. */
+  body.preview #signin-box, body.preview #mine, body.preview #form > section.panel,
+  body.preview #save, body.preview .sbar .cur, body.preview .pk, body.preview #writein { display: none !important; }
 </style>
 <script src="../shared/switcher.js" data-pool="dp" defer></script>
 </head>
@@ -175,7 +178,7 @@
 <script src="../shared/config.js"></script>
 <script src="../shared/auth.js?v=4"></script>
 <script src="list2027.js?v=7" defer></script>
-<script src="../shared/version.js?v=25" defer></script>
+<script src="../shared/version.js?v=26" defer></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -337,6 +340,7 @@
     need = new Set((e && e.needsRepick) || []);
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', String(b.dataset.id) === String(e ? e.id : 'new')));
     const locked = B.locked && !(ME && ME.admin), closed = !B.open && !(ME && (ME.admin || ME.tester)), out = !ME;
+    document.body.classList.toggle('preview', closed);
     $('save').disabled = locked || closed || out;
     ['cemetery', 'name', 'phone'].forEach(id => $(id).disabled = locked || closed || out);
     const firstBad = B.boxes.findIndex(b => need.has(b.slug) || (isRow(b) && need.has('death_row_2')));
