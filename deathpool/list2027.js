@@ -54,6 +54,25 @@
     doc.save('Death-Pool-2027-List.pdf');
   }
 
+  // [data-dp27-gate] elements (2027 sign-up links) stay hidden until sign-ups open,
+  // except for the commissioner and testers when signed in.
+  async function gate() {
+    const els = document.querySelectorAll('[data-dp27-gate]');
+    if (!els.length) return;
+    let show = false;
+    try { const r = await fetch(AASN_API_URL + '/dp27/boxes').then(x => x.json()); show = !!(r && r.open); } catch (e) {}
+    if (!show && window.aasnAuth) {
+      const t = await aasnAuth.accessToken().catch(() => null);
+      if (t) {
+        const m = await fetch(AASN_API_URL + '/dp27/me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessToken: t }) }).then(x => x.json()).catch(() => null);
+        show = !!(m && (m.admin || m.tester));
+      }
+    }
+    els.forEach(e => { e.style.display = show ? '' : 'none'; });
+  }
+  gate();
+  if (window.aasnAuth && aasnAuth.onChange) aasnAuth.onChange(gate);
+
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-dp27-pdf]');
     if (!b || b.disabled) return;
