@@ -10,11 +10,66 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="dp.css?v=11">
 <style>
-  .rules { padding: 18px 0 48px; max-width: 860px; }
-  .rules p, .rules li { line-height: 1.55; font-size: 15px; }
-  .rules h2 { color: var(--g); margin-top: 22px; }
-  .rules ul { padding-left: 20px; display: grid; gap: 6px; }
-  .rules b { color: var(--text); }
+  .rp { padding: 20px 0 56px; max-width: 900px; }
+  .rp p, .rp li { font-size: 15.5px; line-height: 1.6; color: var(--text-2); }
+  .rp b, .rp strong { color: var(--text); font-weight: 600; }
+  .rp a { color: var(--g); }
+  .hero { padding: 22px 0 6px; }
+  .hero .kick { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; color: var(--g); }
+  .hero h1 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 6vw, 52px); line-height: 1; letter-spacing: 1px; margin: 6px 0 10px; }
+  .hero p { max-width: 680px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 20px 0 8px; }
+  .fact { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .fact span { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; }
+  .fact b { display: block; font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--text); margin-top: 4px; line-height: 1.1; }
+  .fact small { color: var(--dim); font-size: 12.5px; }
+  .toc { position: sticky; top: 58px; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; margin: 14px 0 4px; background: var(--bg); border-bottom: 1px solid var(--border); scrollbar-width: none; }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a { flex: none; font-family: var(--mono); font-size: 11.5px; letter-spacing: .6px; text-transform: uppercase; color: var(--text-2); text-decoration: none; border: 1px solid var(--border-2); border-radius: 999px; padding: 6px 12px; }
+  .toc a:hover { border-color: var(--g); color: var(--g); }
+  .sec { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 22px 24px; margin-top: 18px; scroll-margin-top: 120px; }
+  .sec h2 { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: 1px; color: var(--text); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .sec h2 .n { font-family: var(--mono); font-size: 12px; color: var(--g); border: 1px solid var(--g-line); border-radius: 4px; padding: 2px 6px; }
+  .sec h3 { font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: .6px; color: var(--g); margin: 20px 0 8px; }
+  .sec p + p { margin-top: 10px; }
+  .list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+  .list li { position: relative; padding-left: 20px; }
+  .list li::before { content: ''; position: absolute; left: 4px; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--g); }
+  .call { border-radius: 8px; padding: 14px 16px; margin-top: 14px; border: 1px solid var(--border-2); background: var(--panel-2); }
+  .call.warn { border-color: rgba(255,184,0,.45); background: rgba(255,184,0,.06); }
+  .call.bad { border-color: rgba(255,92,92,.45); background: rgba(255,92,92,.06); }
+  .call.good { border-color: var(--g-line); background: rgba(139,227,122,.05); }
+  .call .t { font-family: var(--mono); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 4px; display: block; }
+  .warn .t { color: var(--gold); } .bad .t { color: var(--red); } .good .t { color: var(--g); }
+  .timeline { list-style: none; padding: 0; margin: 4px 0 0; }
+  .timeline li { display: grid; grid-template-columns: 240px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .timeline li:first-child { border-top: 0; }
+  .timeline .d { font-family: var(--mono); font-size: 13px; color: var(--g); }
+  .formula { font-family: var(--mono); font-size: 15px; color: var(--text); background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 8px; padding: 12px 16px; margin: 12px 0; text-align: center; }
+  .bonus { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .bonus div { display: grid; grid-template-columns: 56px 190px 1fr; gap: 14px; align-items: baseline; padding: 11px 14px; border-top: 1px solid var(--border); }
+  .bonus div:first-child { border-top: 0; }
+  .bonus div:nth-child(even) { background: var(--panel-2); }
+  .bonus .pts { font-family: var(--mono); font-weight: 700; color: var(--g); font-size: 15px; }
+  .bonus .nm { font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--text); letter-spacing: .3px; }
+  .bonus .ds { font-size: 14.5px; color: var(--text-2); line-height: 1.5; }
+  .prizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+  .prize { border: 1px solid var(--border-2); border-radius: 8px; padding: 16px; text-align: center; background: var(--panel-2); }
+  .prize span { font-family: var(--mono); font-size: 11px; letter-spacing: 1.4px; color: var(--dim); text-transform: uppercase; }
+  .prize b { display: block; font-family: var(--display); font-size: 34px; font-weight: 800; color: var(--gold); margin-top: 4px; line-height: 1; }
+  .prize small { display: block; color: var(--dim); font-size: 13px; margin-top: 6px; }
+  .prize:first-child b { color: var(--g); }
+  .contact { margin-top: 18px; text-align: center; color: var(--dim); font-size: 14px; }
+  @media (max-width: 760px) {
+    .rp { padding-left: 14px; padding-right: 14px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sec { padding: 18px 16px; }
+    .timeline li { grid-template-columns: 1fr; gap: 2px; }
+    .bonus div { grid-template-columns: 48px 1fr; }
+    .bonus .ds { grid-column: 2; }
+    .prizes { grid-template-columns: 1fr; }
+    .toc { top: 54px; }
+  }
 </style>
 </head>
 <body>
@@ -26,99 +81,151 @@
     </a>
   </div>
 </header>
-<main class="wrap rules panel">
-<p>Contact: Matt Hope (matt.hope@rocketmail.com) · Cost - $20 per cemetery</p>
-<h2>Death's Rules of Engagement</h2>
-<p>For those of you that are new to the pool, it is run like most office hockey pools. Choose potential "victims" from each of the 40 categories (plus the optional write-in) to fill your team/cemetery. But as many of you are aware, this is no regular office pool, it is just a bit darker.</p>
-<p>New this year: the whole pool runs online at aasn.theaahl.ca/deathpool. You sign up, make your picks and track the standings there. There is no limit on cemeteries per person; each cemetery is a separate $20 entry.</p>
-<p>Picks lock and the pool starts on <b>January 14, 2027 at 11:59 pm (Eastern)</b>. Only deaths after the lock count. Until then you can change your picks on the site as often as you like. If a celebrity on your list dies before the lock, you must pick a living replacement from the same category before the lock.</p>
-<p>The most points accumulated in a cemetery by Dec 31, 11:59 pm (Eastern), 2027 WINS!!</p>
-<p>Points are based on the celebrity's exact age on the day they die (see Scoring). I have also included basic notes for most of the celebrities if they have a known illness. I cannot guarantee that the notes are accurate as some were found in tabloids. The notes are added simply as a guideline to aid in your decisions.</p>
-<p>IMPORTANT <b>Read the damn instructions</b>: There will be no BOOHOOs because you picked without reading or asking questions or doing your own homework even though I have provided everything basic you should need.</p>
-<p>Forward any rule questions/concerns before the pool start date. Feel free to ask questions after the start but don't expect to see any changes. I know you think I am perfect but the odd error slips by. Any prizes including the free entry will be awarded mid January after all names have been verified as dead or alive (yes, I check each name and verify all rumors). Therefore, the score as of end of day Dec 31st will be considered unofficial until verified.</p>
-<p>I encourage you to share this pool with your friends and encourage a bigger pot for the end of the year.</p>
-<p>Pool rules are not up for debate and are written as intended, but I'm always up to listen to new ideas. We <b>ALL</b> follow the same rules. Good luck to you all, you may just need it!</p>
-<p>During the Pool season, if you hear of anyone on the list passing away, post it on the Facebook page or message me. Occasionally one gets past me.</p>
-<h2>Signing up</h2>
-<ul>
-<li>Sign up at aasn.theaahl.ca/deathpool using the AASN login. Your email and phone number are required.</li>
-<li>Cemetery names must be unique; the site will tell you if a name is already taken.</li>
-<li>Everyone's picks stay hidden until the lock on Jan 14. You get an email copy of your picks each time you save them.</li>
-<li>Payment ($20 per cemetery) is due by <b>January 14, 2027</b>. Send an e-transfer to matt.hope@rocketmail.com (use the word DEATHPOOL as your security answer, if asked) or pay cash. Unpaid cemeteries after the deadline are handled at my discretion.</li>
-<li>Updates are posted on the site and the Facebook page. If you are not a member of the Facebook group and would like the monthly update, let me know and you will be added.</li>
-<li>Each cemetery can have its own logo; upload it on the site.</li>
-<li>If one of your picks dies before the lock, you get an email right away, a reminder 2 days before the lock if you still haven't replaced them, and the category shows "needs a new pick" on the site.</li>
-<li>Cemetery names: anything goes, as long as it isn't already taken.</li>
-<li><b>No refunds.</b> All entries are final once paid.</li>
-</ul>
-<h2>Key Dates</h2>
-<ul>
-<li><b>Mid-December 2026</b> - Sign-ups open</li>
-<li><b>January 14, 2027, 11:59 pm (Eastern)</b> - Payment due, picks lock and the pool starts</li>
-<li><b>December 31, 2027, 11:59 pm (Eastern)</b> - Season ends</li>
-<li><b>Mid-January 2028</b> - Every name verified, prizes awarded</li>
-</ul>
-<h2>SCORING</h2>
-<p>The point value is 100 minus the deceased celebrity's exact age on the day they die (to two decimals). Just like every other year, to make things more exciting, BONUS POINTS can be earned as follows:</p>
-<ul>
-<li><b>The Mummy's Curse</b> - This category definitely is not for bonus points. You will need to pick from the mothball-soaked old celebrities who have breached the ripe old age of 100. The idea here is to pick the one celebrity that you do not want to die. If your celebrity does die, you have just lost yourself 10 points regardless of age. This, as always, excites me and could make for a big disappointment to someone's high score come December.</li>
-<li>10 points - <b>The Initiator</b> - The first celebrity to die in the 2027 pool</li>
-<li>10 points - <b>The Easter Sacrifice</b> - Celeb dies during the Easter weekend (March 26-27-28-29)</li>
-<li>13 points - <b>Unluckiest Day</b> - Celeb dies on the only Friday the 13th in 2027 (August 13)</li>
-<li>10 points - <b>The Solo Pick</b> - Your deceased celebrity was not picked by anyone else in the pool</li>
-<li>10 points - <b>The Kurt Cobain</b> - Celebrity dies from suicide (does not include overdose)</li>
-<li>10 points - <b>The Amy Winehouse</b> - The celebrity dies from a confirmed drug or alcohol overdose</li>
-<li>10 points - <b>The Whitney Houston</b> - A black celebrity dies during black history month (February)</li>
-<li>10 points - <b>The Bette Davis</b> - Celebrity dies from breast cancer during breast cancer awareness month (October)</li>
-<li>10 points - <b>The John Lennon</b> - Celebrity was murdered. Murder being defined as being killed against your will at the bidding of another, while having reasonable expectations of not being killed.</li>
-<li>10 points - <b>The Machine Gun Kelly</b> - Celebrity dies during their own birthday month</li>
-<li>10 points - <b>The Lynyrd Skynyrd</b> - Celebrity dies in an aircraft crash (plane, hang glider, balloon, space shuttle, helicopter)</li>
-<li>10 points - <b>The Frank Zappa</b> - The celebrity dies from prostate cancer during prostate awareness month (September)</li>
-<li>10 points - <b>The Daily Double</b> - 2 celebrities die on the same day from the pool list. You only require one of the two but you can also have both. 20 points if you have them both.</li>
-<li>10 points - <b>Christmas is Cancelled</b> - Celebrity dies between the 1st and 25th of December</li>
-<li>10 points - <b>The Last Call</b> - Celebrity dies December 31st</li>
-</ul>
-<p><b>DEATH ROW (pick 2): </b>One simple rule. They must die by execution! If they die by old age, getting shanked by Larry, Curly or Moe - it doesn't count. They must be executed properly, lawfully. They score like everyone else (100 minus age).</p>
-<p>A Death Row pick stands all year: if the execution is stayed, moved or the sentence is commuted, it still counts if they are executed any time before Dec 31, 2027. If not, it scores 0. No re-picks after the lock. An execution earns bonuses like any other death. Any other kind of death scores 0 points and no bonuses.</p>
-<h3>How it all adds up</h3>
-<ul>
-<li><b>Bonuses stack.</b> Every bonus that applies to a death is added, Mummy's Curse included (a Mummy who dies on Easter weekend is -10 + 10 = 0). Every death is worth at least 1 point before bonuses, even if they were 99 or older.</li>
-<li><b>The date of death is the local date where they died</b>, as reported in the death notice.</li>
-<li><b>Late news counts.</b> A celebrity who dies before Dec 31 but is only announced in January still counts for 2027 (that is why prizes wait until mid-January).</li>
-<li><b>The Initiator:</b> if more than one pool celebrity dies on the first day, everyone who picked any of them gets the 10 points.</li>
-<li><b>The write-in scores like everyone else:</b> 100 minus age, plus any bonuses. A write-in who dies after the lock counts as long as they were alive when the pool started, even if I haven't approved them yet.</li>
-</ul>
-<p><b>Example:</b> Keith Richards (born Dec 18, 1943) dies on March 27, 2027, at an exact age of 83.27. That is 100 - 83.27 = <b>16.73 points</b>, plus 10 for the Easter Sacrifice = <b>26.73</b>. If nobody else picked him, add 10 for the Solo Pick = <b>36.73</b>.</p>
-<h2>Write-In celebrity</h2>
-<p>A "celebrity" for the purposes of this pool is defined as any person directly involved in any of the following events: performing arts, sports, fine art, movies, television, theatre, live entertainment, music, political figure or print. I MIGHT need a source to verify who this person is and if I do, I will ask.</p>
-<p>Death notices must appear in any of the following news service publications: ABC NewsWire, Associated Press, BusinessWire, Reuters, CNN, any Sports Network, or Entertainment Networks, Wikipedia, TMZ, OR any reliable news outlet and be verifiable as being of the status like anyone else in the pool.</p>
-<p>Fox will not be used as a source unless verified by an above mentioned source, because Fox is bullshit.</p>
-<ul>
-<li>All celebrities submitted must be human, that is, Man, Woman or Child, sorry no animal actors allowed.</li>
-<li>They must be alive at the start of the pool (Jan 14, 2027) and under the age of 100 as of January 1st, 2027.</li>
-<li>They can NOT be someone who is already listed in the pool.</li>
-<li>This must be a unique pick, however other participants may choose the same person.</li>
-<li>Your write-in shows as pending until I approve it. If I reject it, you must pick someone else before the lock.</li>
-<li>I have the FINAL say in approving their status. This pick is NOT required; if you don't want to do it, you don't have to.</li>
-</ul>
-<p>It's really simple, choose a living breathing body to die who is of the 'celebrity' status.</p>
-<h2>The WINNINGS</h2>
-<p>The Pot will be divided as follows:</p>
-<ul>
-<li><b>First Place</b> - 75% of the total pot</li>
-<li><b>Second Place</b> - 25% of the total pot</li>
-<li><b>Last Place</b> - a free entry into next season's pool</li>
-</ul>
-<p>The top 2 each year are added to the Hall of Champions on the AASN home page (starting with 2026).</p>
-<h2>Ties</h2>
-<ul>
-<li>In the event of a tie for 1st, the player with the youngest deceased pick wins; the other first place player takes 2nd. If the ages are still the same, the pot for first and second will be split 50/50 between the two cemeteries.</li>
-<li>A 1st place tie bumps 2nd place to 3rd.</li>
-<li>A 2nd place tie follows the same youngest death rule. If a tie remains, 2nd will be split equally.</li>
-<li>In the event of a tie for last place, the cemetery with the youngest deceased pick gets the free entry.</li>
-</ul>
+<main class="wrap rp">
+<section class="hero">
+  <span class="kick">AASN · DEATH POOL · 2027 SEASON</span>
+  <h1>Pool Rules</h1>
+  <p>Run like an office hockey pool, just a bit darker. Pick one celebrity from each of the 40 categories, two from Death Row, plus an optional write-in. The cemetery with the most points when 2027 ends wins.</p>
+  <div class="facts">
+    <div class="fact"><span>Entry</span><b>$20</b><small>per cemetery, no limit</small></div>
+    <div class="fact"><span>Picks lock</span><b>Jan 14, 2027</b><small>11:59 pm Eastern</small></div>
+    <div class="fact"><span>Season ends</span><b>Dec 31, 2027</b><small>11:59 pm Eastern</small></div>
+    <div class="fact"><span>Prizes</span><b>75% / 25%</b><small>+ free entry for last</small></div>
+  </div>
+</section>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#basics">Basics</a><a href="#signup">Signing up</a><a href="#dates">Key dates</a><a href="#scoring">Scoring</a><a href="#bonuses">Bonuses</a><a href="#deathrow">Death Row</a><a href="#writein">Write-in</a><a href="#winnings">Winnings</a><a href="#ties">Ties</a>
+</nav>
+
+<section class="sec" id="basics">
+  <h2><span class="n">01</span>Death's Rules of Engagement</h2>
+  <p>The whole pool runs online at <a href="./">aasn.theaahl.ca/deathpool</a>. You sign up, make your picks and track the standings there.</p>
+  <p>Picks lock and the pool starts on <b>January 14, 2027 at 11:59 pm (Eastern)</b>. Only deaths after the lock count. Until then you can change your picks as often as you like. If one of your celebrities dies before the lock, you must pick a living replacement from the same category before the lock.</p>
+  <p>The cemetery with the <b>most points by December 31, 2027 at 11:59 pm (Eastern)</b> wins.</p>
+  <p>Most celebrities come with basic notes on known illnesses. I can't guarantee they're accurate (some come from tabloids); they're only a guide for your picks.</p>
+  <div class="call warn"><span class="t">Important</span><b>Read the damn instructions.</b> There will be no BOOHOOs because you picked without reading, asking questions or doing your own homework. Everything you need is here.</div>
+  <h3>The fine print</h3>
+  <ul class="list">
+    <li>Send rule questions or concerns before the pool starts. Ask after the start if you like, but don't expect changes.</li>
+    <li>Pool rules are not up for debate and are written as intended, but I'm always happy to hear new ideas. We <b>ALL</b> follow the same rules.</li>
+    <li>Prizes (including the free entry) are awarded mid-January, after every name has been verified dead or alive. I check each name and every rumour, so the Dec 31 standings are unofficial until then. I know you think I'm perfect, but the odd error slips by.</li>
+    <li>Hear of someone on the list passing away? Post it on the Facebook page or message me. Occasionally one gets past me.</li>
+    <li>Share the pool with your friends. A bigger pot is a better pot. Good luck, you may just need it!</li>
+  </ul>
+</section>
+
+<section class="sec" id="signup">
+  <h2><span class="n">02</span>Signing up</h2>
+  <ul class="list">
+    <li>Sign up at <a href="./">aasn.theaahl.ca/deathpool</a> with your AASN login. Email and phone number are required.</li>
+    <li>Cemetery names: anything goes, as long as it isn't already taken. The site tells you if it is.</li>
+    <li>There is no limit on cemeteries per person. Each one is a separate $20 entry, and each can have its own logo (upload it on the site).</li>
+    <li>Everyone's picks stay hidden until the lock. You get an email copy of your picks every time you save.</li>
+    <li>Pay <b>$20 per cemetery by January 14, 2027</b>: e-Transfer to matt.hope@rocketmail.com (security answer <b>DEATHPOOL</b>, if asked) or cash. Unpaid cemeteries after the deadline are handled at my discretion.</li>
+    <li>If one of your picks dies before the lock, you get an email right away, a reminder 2 days before the lock if you still haven't replaced them, and the category shows "needs a new pick" on the site.</li>
+    <li>Updates are posted on the site and the Facebook page. Not in the Facebook group and want the monthly update? Let me know and I'll add you.</li>
+  </ul>
+  <div class="call bad"><span class="t">No refunds</span>All entries are final once paid.</div>
+</section>
+
+<section class="sec" id="dates">
+  <h2><span class="n">03</span>Key dates</h2>
+  <ul class="timeline">
+    <li><span class="d">Mid-December 2026</span><span>Sign-ups open</span></li>
+    <li><span class="d">Jan 14, 2027 · 11:59 pm ET</span><span>Payment due, picks lock and the pool starts</span></li>
+    <li><span class="d">Dec 31, 2027 · 11:59 pm ET</span><span>Season ends</span></li>
+    <li><span class="d">Mid-January 2028</span><span>Every name verified, prizes awarded</span></li>
+  </ul>
+</section>
+
+<section class="sec" id="scoring">
+  <h2><span class="n">04</span>Scoring</h2>
+  <p>Each death is worth 100 minus the celebrity's exact age on the day they die, to two decimals.</p>
+  <div class="formula">points = 100 − exact age at death &nbsp;+&nbsp; bonuses</div>
+  <div class="call bad"><span class="t">The Mummy's Curse · −10</span>This category is definitely not for bonus points. You pick from the mothball-soaked celebrities who have passed the ripe old age of 100, and the idea is to pick the one you <b>don't</b> want to die. If they do die, you lose 10 points regardless of age. This, as always, excites me and could make for a big disappointment to someone's high score come December.</div>
+  <h3>How it all adds up</h3>
+  <ul class="list">
+    <li><b>Bonuses stack.</b> Every bonus that applies to a death is added, Mummy's Curse included (a Mummy who dies on Easter weekend is −10 + 10 = 0).</li>
+    <li><b>Minimum 1 point.</b> Every death is worth at least 1 point before bonuses, even if they were 99 or older.</li>
+    <li><b>Date of death</b> is the local date where they died, as reported in the death notice.</li>
+    <li><b>Late news counts.</b> A celebrity who dies before Dec 31 but is only announced in January still counts for 2027 (that's why prizes wait until mid-January).</li>
+    <li><b>The write-in scores like everyone else:</b> 100 minus age, plus any bonuses.</li>
+  </ul>
+  <div class="call good"><span class="t">Example</span>Keith Richards (born Dec 18, 1943) dies on March 27, 2027, at an exact age of 83.27. That's 100 − 83.27 = <b>16.73 points</b>, plus 10 for the Easter Sacrifice = <b>26.73</b>. If nobody else picked him, add 10 for the Solo Pick = <b>36.73</b>.</div>
+</section>
+
+<section class="sec" id="bonuses">
+  <h2><span class="n">05</span>Bonus points</h2>
+  <p>Just like every other year, bonus points make things more exciting:</p>
+  <div class="bonus">
+    <div><span class="pts">+10</span><span class="nm">The Initiator</span><span class="ds">The first celebrity to die in the 2027 pool. If more than one dies on the first day, everyone who picked any of them gets it.</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Easter Sacrifice</span><span class="ds">Dies during the Easter weekend (March 26–29, 2027).</span></div>
+    <div><span class="pts">+13</span><span class="nm">Unluckiest Day</span><span class="ds">Dies on the only Friday the 13th in 2027 (August 13).</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Solo Pick</span><span class="ds">Your deceased celebrity wasn't picked by anyone else in the pool.</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Kurt Cobain</span><span class="ds">Dies by suicide (does not include overdose).</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Amy Winehouse</span><span class="ds">Dies from a confirmed drug or alcohol overdose.</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Whitney Houston</span><span class="ds">A Black celebrity dies during Black History Month (February).</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Bette Davis</span><span class="ds">Dies from breast cancer during Breast Cancer Awareness Month (October).</span></div>
+    <div><span class="pts">+10</span><span class="nm">The John Lennon</span><span class="ds">Murdered: killed against their will at the bidding of another, while having a reasonable expectation of not being killed.</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Machine Gun Kelly</span><span class="ds">Dies during their own birthday month.</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Lynyrd Skynyrd</span><span class="ds">Dies in an aircraft crash (plane, hang glider, balloon, space shuttle, helicopter).</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Frank Zappa</span><span class="ds">Dies from prostate cancer during Prostate Cancer Awareness Month (September).</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Daily Double</span><span class="ds">Two pool celebrities die on the same day. You only need one of them; have both and it's 20.</span></div>
+    <div><span class="pts">+10</span><span class="nm">Christmas is Cancelled</span><span class="ds">Dies between December 1 and 25.</span></div>
+    <div><span class="pts">+10</span><span class="nm">The Last Call</span><span class="ds">Dies on December 31.</span></div>
+  </div>
+</section>
+
+<section class="sec" id="deathrow">
+  <h2><span class="n">06</span>Death Row <small style="font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:1px">PICK 2</small></h2>
+  <p>One simple rule: <b>they must die by execution.</b> If they die of old age or get shanked by Larry, Curly or Moe, it doesn't count. They must be executed properly and lawfully.</p>
+  <ul class="list">
+    <li>An execution scores like any other death (100 minus age) and earns bonuses like any other death.</li>
+    <li>Any other kind of death scores 0 points and no bonuses.</li>
+    <li>A Death Row pick stands all year. If the execution is stayed, moved or the sentence is commuted, it still counts if they're executed any time before Dec 31, 2027. If not, it scores 0.</li>
+    <li>No re-picks after the lock.</li>
+  </ul>
+</section>
+
+<section class="sec" id="writein">
+  <h2><span class="n">07</span>Write-in celebrity <small style="font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:1px">OPTIONAL</small></h2>
+  <p>A "celebrity" is anyone directly involved in the performing arts, sports, fine art, movies, television, theatre, live entertainment, music, politics or print. I <b>might</b> need a source to verify who they are; if I do, I'll ask.</p>
+  <ul class="list">
+    <li>Must be human: man, woman or child. Sorry, no animal actors.</li>
+    <li>Must be alive when the pool starts (Jan 14, 2027) and under 100 as of January 1, 2027.</li>
+    <li>Can NOT be someone already listed in the pool. Other players may choose the same write-in.</li>
+    <li>Your write-in shows as pending until I approve it. If I reject it, you must pick someone else before the lock.</li>
+    <li>A write-in who dies after the lock counts as long as they were alive when the pool started, even if I haven't approved them yet.</li>
+    <li>I have the FINAL say on their status. This pick is NOT required.</li>
+  </ul>
+  <h3>Death notices</h3>
+  <p>Deaths must be reported by ABC News, Associated Press, BusinessWire, Reuters, CNN, any sports or entertainment network, Wikipedia, TMZ, or any other reliable news outlet, and be verifiable like anyone else in the pool. Fox will not be used as a source unless verified by one of those, because Fox is bullshit.</p>
+  <p>It's really simple: choose a living, breathing body of 'celebrity' status to die.</p>
+</section>
+
+<section class="sec" id="winnings">
+  <h2><span class="n">08</span>The winnings</h2>
+  <div class="prizes">
+    <div class="prize"><span>1st place</span><b>75%</b><small>of the total pot</small></div>
+    <div class="prize"><span>2nd place</span><b>25%</b><small>of the total pot</small></div>
+    <div class="prize"><span>Last place</span><b>Free entry</b><small>into next season's pool</small></div>
+  </div>
+  <p style="margin-top:14px">The top 2 each year are added to the Hall of Champions on the AASN home page (starting with 2026).</p>
+</section>
+
+<section class="sec" id="ties">
+  <h2><span class="n">09</span>Ties</h2>
+  <ul class="list">
+    <li><b>1st place:</b> the cemetery with the youngest deceased pick wins; the other takes 2nd. If the ages are the same, the 1st and 2nd pots are split 50/50. A 1st-place tie bumps the old 2nd place to 3rd.</li>
+    <li><b>2nd place:</b> the youngest deceased pick wins. If still tied, 2nd is split equally.</li>
+    <li><b>Last place:</b> the cemetery with the youngest deceased pick gets the free entry.</li>
+  </ul>
+</section>
+
+<p class="contact">Questions? Matt Hope · matt.hope@rocketmail.com</p>
 </main>
 <footer class="wrap ftr"><span>DEATH POOL 2027 · AN AASN POOL</span></footer>
-<script src="../shared/version.js?v=21" defer></script>
+<script src="../shared/version.js?v=22" defer></script>
 </body>
 </html>
