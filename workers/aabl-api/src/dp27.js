@@ -5,7 +5,8 @@
 //   GET  /dp27/boxes                                  -> boxes, options (age on Jan 1 2027, notes, died-before-start flag), settings
 //   POST /dp27/me     { accessToken }                 -> the signed-in person's 2027 cemeteries and picks
 //   POST /dp27/save   { accessToken, id?, cemetery, name, phone, picks, writeIn, email? }  -> create / update a cemetery
-//   POST /dp27/admin  { password, action, ... }       -> commissioner tools (state, open, paid, writein, prelock, dismiss, watch)
+//   GET  /dp27/standings                              -> after the lock: every cemetery, picks, points, rank (hidden before)
+//   POST /dp27/admin  { password, action, ... }       -> commissioner tools (state, open, paid, writein, prelock, dismiss, watch, scores, suggest, death, undeath, settle)
 //
 // deps (passed in from index.js so nothing is duplicated): json, verifyUser, gmailSend, isAdminEmail, safeEqual, watch
 
@@ -37,6 +38,30 @@ async function ensure(DB) {
   if (!ccols.includes('photo')) stmts.push(DB.prepare('ALTER TABLE celebs ADD COLUMN photo TEXT'));
   await DB.batch(stmts);
   ready = true;
+}
+
+// ---- Write-in name matching (same code runs on the sign-up page) ----
+const NICK = { bob: 'robert', rob: 'robert', bobby: 'robert', bill: 'william', billy: 'william', will: 'william', mike: 'michael', jim: 'james', jimmy: 'james', tom: 'thomas', tommy: 'thomas', dave: 'david', dick: 'richard', rick: 'richard', rich: 'richard', joe: 'joseph', chris: 'christopher', dan: 'daniel', danny: 'daniel', tony: 'anthony', steve: 'steven', stephen: 'steven', ed: 'edward', eddie: 'edward', ted: 'edward', al: 'albert', fred: 'frederick', jack: 'john', johnny: 'john', jon: 'john', liz: 'elizabeth', beth: 'elizabeth', kate: 'katherine', kathy: 'katherine', katie: 'katherine', catherine: 'katherine', sue: 'susan', pat: 'patrick', maggie: 'margaret', barb: 'barbara', jen: 'jennifer', jenny: 'jennifer', sam: 'samuel', ben: 'benjamin', nick: 'nicholas', matt: 'matthew', andy: 'andrew', drew: 'andrew', greg: 'gregory', jerry: 'gerald', larry: 'lawrence', ron: 'ronald', don: 'donald', ken: 'kenneth', tim: 'timothy', phil: 'philip', alex: 'alexander', vince: 'vincent', charlie: 'charles', chuck: 'charles', hank: 'henry', harry: 'henry', jeff: 'jeffrey' };
+const TITLES = new Set(['sir', 'dr', 'mr', 'mrs', 'ms', 'dame', 'lord', 'lady', 'jr', 'sr', 'ii', 'iii', 'iv', 'the']);
+const dpTokens = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9 ]+/g, ' ')
+  .split(/\s+/).filter(t => t && !TITLES.has(t)).map(t => NICK[t] || t);
+function dpDist(a, b) {
+  const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n);
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+function dpSimilar(a, b) {
+  const x = dpTokens(a), y = dpTokens(b); if (!x.length || !y.length) return false;
+  const jx = x.join(' '), jy = y.join(' ');
+  if (jx === jy || [...x].sort().join(' ') === [...y].sort().join(' ')) return true;
+  const [s, l] = x.length <= y.length ? [x, y] : [y, x];
+  if (s.length >= 2 && s.every(t => l.includes(t))) return true;
+  if (x.length >= 2 && y.length >= 2 && x[x.length - 1] === y[y.length - 1]) {
+    const f = x[0], g = y[0];
+    if (f === g || (f.length >= 3 && g.length >= 3 && (f.startsWith(g) || g.startsWith(f))) || (f.length === 1 && g[0] === f) || (g.length === 1 && f[0] === g)) return true;
+  }
+  return jx.length >= 5 && dpDist(jx, jy) <= (jx.length >= 10 ? 2 : 1);
 }
 
 function ageOn(dob, onIso) {
@@ -159,8 +184,9 @@ async function save(env, deps, body) {
   // Optional write-in: not already in the pool; pending until the commissioner approves it.
   const writeIn = String(body.writeIn || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (writeIn) {
-    const inPool = await DB.prepare('SELECT name FROM celebs WHERE lower(name) = lower(?)').bind(writeIn).first();
-    if (inPool) return { success: false, error: `${inPool.name} is already in a box, so they can't be your write-in.` };
+    const pool = (await DB.prepare('SELECT name FROM celebs').all()).results;
+    const inPool = pool.find(c => dpSimilar(c.name, writeIn));
+    if (inPool) return { success: false, error: `"${writeIn}" matches ${inPool.name}, who is already in a box, so they can't be your write-in. Pick someone else, or check the spelling.` };
   }
   let wStatus = '';
   if (writeIn) wStatus = existing && (existing.write_in || '').toLowerCase() === writeIn.toLowerCase() && existing.write_in_status !== 'rejected' ? existing.write_in_status || 'pending' : 'pending';
@@ -254,7 +280,9 @@ async function admin(env, ctx, deps, body) {
       all('SELECT name FROM celebs ORDER BY name'),
       DB.prepare('SELECT * FROM watch_log ORDER BY ts DESC LIMIT 1').first()
     ]);
-    return { success: true, config: { open: c.open, lock: c.lock, locked: c.locked }, players, alerts, prelock, celebs: celebs.map(r => r.name), lastCheck: log };
+    // Approved write-ins (not in any box), for the admin page's EDIT button.
+    const writeIns = await all("SELECT DISTINCT c.name, c.dob, c.wiki, c.photo, c.black, c.details FROM players p JOIN celebs c ON c.name = p.write_in WHERE p.write_in_status = 'approved' AND NOT EXISTS (SELECT 1 FROM category_options o WHERE o.celeb = c.name) ORDER BY c.name");
+    return { success: true, writeIns, config: { open: c.open, lock: c.lock, locked: c.locked }, players, alerts, prelock, celebs: celebs.map(r => r.name), lastCheck: log };
   }
   if (body.action === 'open') {
     await DB.prepare("INSERT OR REPLACE INTO config VALUES ('REGISTRATION_OPEN', ?)").bind(body.value ? 'TRUE' : 'FALSE').run();
@@ -314,7 +342,16 @@ async function admin(env, ctx, deps, body) {
   // Box editor: only while registration is closed, so boxes never change once people can sign up.
   if (['boxes', 'swap', 'editceleb'].includes(body.action)) {
     const c = await cfg(DB);
-    if (body.action !== 'boxes' && c.open) return { success: false, error: 'Close registration first. Boxes can only change while sign-ups are closed.' };
+    // Approved write-ins aren't in a box, so their details can be edited any time.
+    const isWriteIn = body.action === 'editceleb' && body.slug === 'write_in';
+    if (isWriteIn) {
+      const n = String(body.name ?? '').trim(), d = String(body.dob ?? '').trim();
+      const ok = await DB.prepare("SELECT 1 FROM players WHERE write_in = ? AND write_in_status = 'approved' AND NOT EXISTS (SELECT 1 FROM category_options WHERE celeb = ?)").bind(n, n).first();
+      if (!ok) return { success: false, error: 'That is not an approved write-in.' };
+      if (!d) return { success: false, error: 'Write-ins need a birth date for scoring.' };
+      if (ageOn(d, '2027-01-01') >= 100) return { success: false, error: 'Write-ins must be under 100 on Jan 1, 2027.' };
+    }
+    if (body.action !== 'boxes' && !isWriteIn && c.open) return { success: false, error: 'Close registration first. Boxes can only change while sign-ups are closed.' };
     if (body.action === 'boxes') {
       const cats = await all('SELECT slug, name FROM categories ORDER BY sort');
       const rows = await all('SELECT o.slug, c.name, c.dob, c.details, c.wiki, c.black, c.photo FROM category_options o JOIN celebs c ON c.name = o.celeb ORDER BY o.rowid');
@@ -381,7 +418,182 @@ async function admin(env, ctx, deps, body) {
     const r = await deps.watch();
     return { success: true, checked: r.checked, matched: r.matched, found: (r.found || []).length };
   }
+  if (['scores', 'suggest', 'death', 'undeath', 'settle'].includes(body.action)) {
+    const r = await scoringAdmin(env, ctx, deps, body, DB, all);
+    if (r) return r;
+  }
   return { success: false, error: 'Unknown action.' };
+}
+
+// ───────────────────────── Scoring (after the lock) ─────────────────────────
+// Everything here reads and writes DB27 only. Points = 100 − exact age at death (min 1), Mummy's Curse = 0 base and −10 (B16).
+// Only deaths from Jan 15 2027 (the lock) through Dec 31 2027 count.
+const COUNT_FROM = '2027-01-15', COUNT_TO = '2027-12-31';
+const DAY = 864e5;
+
+function easterSunday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), hh = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - hh - k) % 7, m = Math.floor((a + 11 * hh + 22 * l) / 451);
+  return Date.UTC(y, Math.floor((hh + l - 7 * m + 114) / 31) - 1, ((hh + l - 7 * m + 114) % 31) + 1);
+}
+function exactYears(dob, dod) {
+  const A = new Date(dob + 'T00:00:00Z'), B = new Date(dod + 'T00:00:00Z');
+  let y = B.getUTCFullYear() - A.getUTCFullYear();
+  let an = new Date(Date.UTC(A.getUTCFullYear() + y, A.getUTCMonth(), A.getUTCDate()));
+  if (an > B) { y--; an = new Date(Date.UTC(A.getUTCFullYear() + y, A.getUTCMonth(), A.getUTCDate())); }
+  const nx = new Date(Date.UTC(A.getUTCFullYear() + y + 1, A.getUTCMonth(), A.getUTCDate()));
+  return y + (B - an) / (nx - an);
+}
+const r6 = n => Math.round(n * 1e6) / 1e6;
+
+async function isMummy(DB, celeb) {
+  return !!(await DB.prepare("SELECT 1 x FROM picks WHERE category = 'mummys_curse' AND celeb = ?1 UNION SELECT 1 FROM category_options WHERE slug = 'mummys_curse' AND celeb = ?1").bind(celeb).first());
+}
+
+// Bonuses worked out from dates alone. Cause-of-death bonuses (B4–B7, B12, B13) are ticked by Matt.
+async function suggestBonuses(DB, celeb, dod) {
+  const c = await DB.prepare('SELECT dob, black, (SELECT COUNT(*) FROM picks k WHERE k.celeb = celebs.name) AS picked FROM celebs WHERE name = ?').bind(celeb).first();
+  if (!c) return [];
+  const D = new Date(dod + 'T00:00:00Z'), t = D.getTime(), mo = D.getUTCMonth() + 1, day = D.getUTCDate();
+  const earlier = await DB.prepare('SELECT COUNT(*) n FROM deaths WHERE dod < ? AND celeb <> ?').bind(dod, celeb).first();
+  const same = await DB.prepare('SELECT COUNT(*) n FROM deaths WHERE dod = ? AND celeb <> ?').bind(dod, celeb).first();
+  const east = easterSunday(D.getUTCFullYear()), out = [];
+  if (!earlier.n) out.push('B1');
+  if (same.n) out.push('B2');
+  if (Number(c.picked) === 1) out.push('B3');
+  if (c.dob && Number(c.dob.slice(5, 7)) === mo) out.push('B8');
+  if (c.black && mo === 2) out.push('B9');
+  if (t >= east - 2 * DAY && t <= east + DAY) out.push('B10');
+  if (day === 13 && D.getUTCDay() === 5) out.push('B11');
+  if (mo === 12 && day <= 25) out.push('B14');
+  if (mo === 12 && day === 31) out.push('B15');
+  if (await isMummy(DB, celeb)) out.push('B16');
+  return out;
+}
+
+// One snapshot of the whole pool: every cemetery with its picks, points, rank and tiebreak.
+async function scoreboard(DB) {
+  const q = async (sql) => (await DB.prepare(sql).all()).results;
+  const [players, picks, deaths, cats] = await Promise.all([
+    q('SELECT id, cemetery, paid FROM players ORDER BY id'),
+    q('SELECT k.player_id, k.category, k.celeb, d.total, d.dod, c.dob FROM picks k LEFT JOIN deaths d ON d.celeb = k.celeb LEFT JOIN celebs c ON c.name = k.celeb ORDER BY k.rowid'),
+    q('SELECT d.*, (SELECT COUNT(*) FROM picks k WHERE k.celeb = d.celeb) AS picked FROM deaths d ORDER BY d.dod, d.rowid'),
+    q('SELECT slug, name FROM categories')
+  ]);
+  const cn = new Map(cats.map(c => [c.slug, c.slug === 'death_row' ? 'Death Row (Pick 1)' : c.slug === 'death_row_2' ? 'Death Row (Pick 2)' : c.slug === 'write_in' ? 'Celebrity Write-In' : c.name]));
+  const by = new Map();
+  for (const p of picks) (by.get(p.player_id) || by.set(p.player_id, []).get(p.player_id)).push(p);
+  const cem = players.filter(p => p.cemetery).map(p => {
+    const list = by.get(p.id) || [];
+    const dead = list.filter(x => x.dod);
+    const ages = dead.filter(x => x.dob && x.category !== 'mummys_curse').map(x => Math.floor(exactYears(x.dob, x.dod)));
+    return {
+      id: p.id, name: p.cemetery, paid: !!p.paid,
+      points: r6(list.reduce((s, x) => s + (x.total || 0), 0)),
+      dead: dead.length,
+      youngest: ages.length ? Math.min(...ages) : null,
+      picks: list.map(x => ({ box: cn.get(x.category) || x.category, celeb: x.celeb, died: x.dod || null, points: x.total == null ? null : x.total }))
+    };
+  });
+  const yv = c => c.youngest == null ? Infinity : c.youngest;
+  const sorted = [...cem].sort((a, b) => b.points - a.points || yv(a) - yv(b));
+  let rank = 0, last = null;
+  sorted.forEach((c, i) => { const key = c.points + '|' + yv(c); if (key !== last) rank = i + 1; last = key; c.rank = rank; });
+  return { cemeteries: sorted, deaths, totalDeaths: deaths.length };
+}
+
+// Money and free entry, from the plan: 1st 75% / 2nd 25%; a still-tied 1st splits both pots; last place plays free next season.
+function settle(sb, pot) {
+  const st = sb.cemeteries, pay = new Map();
+  const first = st.filter(c => c.rank === 1);
+  if (first.length > 1) first.forEach(c => pay.set(c.id, pot / first.length));
+  else {
+    if (first[0]) pay.set(first[0].id, pot * 0.75);
+    const r2 = st.find(c => c.rank > 1);
+    const second = r2 ? st.filter(c => c.rank === r2.rank) : [];
+    second.forEach(c => pay.set(c.id, pot * 0.25 / second.length));
+  }
+  // Last place = fewest points; a tie there goes to the youngest dead pick. Still tied (or nobody has a dead pick) = Matt decides.
+  const minPts = st.length ? Math.min(...st.map(c => c.points)) : 0;
+  const bottom = st.filter(c => c.points === minPts);
+  const yv = c => c.youngest == null ? Infinity : c.youngest;
+  const best = bottom.length ? Math.min(...bottom.map(yv)) : Infinity;
+  const free = bottom.filter(c => yv(c) === best);
+  return { pay, freeEntry: free, freeIsTie: free.length > 1, onlyOne: st.length < 2 };
+}
+
+async function scoringAdmin(env, ctx, deps, body, DB, all) {
+  const fee = Number((await cfg(DB)).ENTRY_FEE || 20);
+  if (body.action === 'scores') {
+    const sb = await scoreboard(DB);
+    const paid = sb.cemeteries.filter(c => c.paid).length;
+    const s = settle(sb, fee * paid);
+    return { success: true, pot: fee * paid, paid, total: sb.cemeteries.length, cemeteries: sb.cemeteries, deaths: sb.deaths,
+      payouts: sb.cemeteries.filter(c => s.pay.has(c.id)).map(c => ({ cemetery: c.name, rank: c.rank, amount: Math.round(s.pay.get(c.id) * 100) / 100 })),
+      freeEntry: s.freeEntry.map(c => c.name), freeEntryTie: s.freeIsTie, bonuses: await all('SELECT code, label, points FROM bonus_rules ORDER BY CAST(SUBSTR(code, 2) AS INT)') };
+  }
+  const celeb = String(body.celeb || '').trim(), dod = String(body.dod || '').trim();
+  if (body.action === 'suggest' || body.action === 'death') {
+    if (!celeb || !/^\d{4}-\d{2}-\d{2}$/.test(dod)) return { success: false, error: 'Pick a celeb and a date of death.' };
+    if (dod < COUNT_FROM || dod > COUNT_TO) return { success: false, error: `Only deaths from ${COUNT_FROM} to ${COUNT_TO} count. Deaths before the lock are recorded as "died before the start".` };
+    const c = await DB.prepare('SELECT dob FROM celebs WHERE name = ?').bind(celeb).first();
+    if (!c) return { success: false, error: 'That name is not in the 2027 pool.' };
+    if (body.action === 'suggest') return { success: true, bonuses: await suggestBonuses(DB, celeb, dod) };
+    if (!(await cfg(DB)).locked) return { success: false, error: 'The pool has not started yet. Use "died before the start" instead.' };
+    const mummy = await isMummy(DB, celeb);
+    if (!mummy && !c.dob) return { success: false, error: 'No date of birth on file for ' + celeb + '.' };
+    let bonuses = [...new Set((body.bonuses || []).map(String))].filter(b => /^B\d{1,2}$/.test(b));
+    if (mummy && !bonuses.includes('B16')) bonuses.push('B16');
+    if (!mummy) bonuses = bonuses.filter(b => b !== 'B16');
+    const rules = Object.fromEntries((await all('SELECT code, points FROM bonus_rules')).map(r => [r.code, r.points]));
+    const base = mummy ? 0 : Math.max(1, r6(100 - exactYears(c.dob, dod)));
+    const bonus = bonuses.reduce((s, b) => s + (rules[b] ?? 10), 0);
+    const override = body.override === '' || body.override == null ? null : Number(body.override);
+    const total = Number.isFinite(override) ? override : r6(base + bonus);
+    const stmts = [
+      DB.prepare('INSERT OR REPLACE INTO deaths VALUES (?, ?, ?, ?, ?, ?)').bind(celeb, dod, bonuses.join(','), bonus, base, total),
+      DB.prepare("UPDATE death_alerts SET status = 'recorded' WHERE celeb = ?").bind(celeb)
+    ];
+    let also = [];
+    if (bonuses.includes('B2')) { // Daily Double goes to everyone who died that day
+      const pts = rules.B2 ?? 10;
+      also = (await all('SELECT celeb, bonuses FROM deaths WHERE dod = ? AND celeb <> ?', dod, celeb)).filter(o => !String(o.bonuses || '').split(',').includes('B2'));
+      for (const o of also) stmts.push(DB.prepare("UPDATE deaths SET bonuses = TRIM(COALESCE(bonuses, '') || ',B2', ','), bonus_pts = bonus_pts + ?, total = total + ? WHERE celeb = ?").bind(pts, pts, o.celeb));
+    }
+    await DB.batch(stmts);
+    return { success: true, celeb, base, bonus, total, bonuses, alsoUpdated: also.map(o => o.celeb) };
+  }
+  if (body.action === 'undeath') { // false alarm: remove the death (and Daily Double it gave others)
+    const d = await DB.prepare('SELECT * FROM deaths WHERE celeb = ?').bind(celeb).first();
+    if (!d) return { success: false, error: 'No recorded death for ' + celeb + '.' };
+    const stmts = [DB.prepare('DELETE FROM deaths WHERE celeb = ?').bind(celeb)];
+    if (String(d.bonuses || '').split(',').includes('B2')) {
+      const pts = Number((await DB.prepare("SELECT points FROM bonus_rules WHERE code = 'B2'").first() || {}).points ?? 10);
+      const others = await all('SELECT celeb, bonuses FROM deaths WHERE dod = ? AND celeb <> ?', d.dod, celeb);
+      if (others.length === 1 && String(others[0].bonuses || '').split(',').includes('B2')) {
+        const nb = String(others[0].bonuses).split(',').filter(b => b !== 'B2').join(',');
+        stmts.push(DB.prepare('UPDATE deaths SET bonuses = ?, bonus_pts = bonus_pts - ?, total = total - ? WHERE celeb = ?').bind(nb || null, pts, pts, others[0].celeb));
+      }
+    }
+    await DB.batch(stmts);
+    return { success: true, removed: celeb };
+  }
+  if (body.action === 'settle') { // save the 2027 final results (admin presses this after Dec 31, verified)
+    const sb = await scoreboard(DB);
+    const paid = sb.cemeteries.filter(c => c.paid).length, pot = fee * paid, s = settle(sb, pot);
+    const now = new Date().toISOString();
+    const rows = sb.cemeteries.map(c => {
+      const parts = [];
+      if (s.pay.has(c.id)) parts.push('$' + s.pay.get(c.id).toFixed(2));
+      if (s.freeEntry.some(f => f.id === c.id)) parts.push(s.freeIsTie ? 'FREE ENTRY? (tie, Matt decides)' : 'Free 2028 entry');
+      return DB.prepare('INSERT OR REPLACE INTO final_results VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(2027, c.rank, c.name, c.points, c.dead, c.youngest, parts.join(' + '), now);
+    });
+    if (!rows.length) return { success: false, error: 'No cemeteries to save.' };
+    await DB.batch([DB.prepare('DELETE FROM final_results WHERE season = 2027'), ...rows]);
+    return { success: true, saved: rows.length, pot, paid };
+  }
+  return null;
 }
 
 export async function dp27Route(request, env, ctx, url, deps) {
@@ -406,6 +618,13 @@ export async function dp27Route(request, env, ctx, url, deps) {
       }
       const tester = isTester(await cfg(env.DB27), emails.map(e => String(e).toLowerCase()));
       return deps.json(request, env, { success: true, emails, admin: isAdmin, tester, entries: await entriesFor(env.DB27, emails) });
+    }
+    if (url.pathname === '/dp27/standings') {
+      const c = await cfg(env.DB27);
+      if (!c.locked) return deps.json(request, env, { success: true, started: false, lock: c.lock });
+      await syncWriteIns(env.DB27);
+      const sb = await scoreboard(env.DB27);
+      return deps.json(request, env, { success: true, started: true, updatedAt: new Date().toISOString(), standings: sb.cemeteries.map(({ id, paid, ...x }) => x), deaths: sb.deaths, totalDeaths: sb.totalDeaths });
     }
     if (url.pathname === '/dp27/save' && request.method === 'POST') return deps.json(request, env, await save(env, deps, body));
     if (url.pathname === '/dp27/admin' && request.method === 'POST') return deps.json(request, env, await admin(env, ctx, deps, body));

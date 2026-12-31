@@ -69,10 +69,14 @@
     <section class="panel">
       <h2>WRITE-INS WAITING</h2>
       <div id="wi"></div>
+      <h2 style="margin-top:16px">APPROVED WRITE-INS <small>EDIT ANY TIME</small></h2>
+      <div id="wa"></div>
+      <div id="wi-ed"></div>
     </section>
 
     <section class="panel">
       <h2>BOXES <small id="bx-sub">EDIT ONLY WHILE SIGN-UPS ARE CLOSED</small></h2>
+      <div id="bx-ed">
       <div id="ed" hidden style="border:1px solid var(--g-line);border-radius:6px;padding:12px;margin-bottom:12px">
         <p class="msg ok" id="ed-title"></p>
         <div class="row" id="ed-sb-row" hidden style="margin-bottom:8px"><select id="ed-sb" class="grow" style="min-height:40px;background:var(--bg);color:var(--text);border:1px solid var(--border-2);border-radius:4px"></select></div>
@@ -88,6 +92,7 @@
         </div>
         <div class="row" style="margin-top:8px"><input type="text" id="ed-notes" class="grow" placeholder="Notes shown on the sign-up page" maxlength="400"></div>
         <div class="row" style="margin-top:8px"><button type="button" class="go" id="ed-save">SAVE</button><button type="button" class="go grey" id="ed-cancel">CANCEL</button><span class="msg" id="ed-msg"></span></div>
+      </div>
       </div>
       <div id="bx"></div>
     </section>
@@ -130,6 +135,10 @@
       `<tr><td>${esc(p.cemetery)}</td><td><b>${esc(p.write_in)}</b> <a class="small" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(p.write_in)}">Wikipedia</a></td>` +
       `<td class="row"><button type="button" class="go sm" data-ok="${p.id}">APPROVE</button><button type="button" class="go sm grey" data-no="${p.id}">REJECT</button></td></tr>`).join('') + '</tbody></table>'
       : '<p class="small">Nothing to approve.</p>';
+    WA = s.writeIns || [];
+    $('wa').innerHTML = WA.length ? '<table><tbody>' + WA.map((o, i) => `<tr><td><b>${esc(o.name)}</b><br><span class="small">${esc(o.dob || 'No birth date')} · ${o.wiki ? `<a href="${esc(o.wiki)}" target="_blank" rel="noopener">Wikipedia</a>` : 'No wiki link'}${o.photo ? ' · 📷 photo link' : ''}</span></td>` +
+      `<td class="row"><button type="button" class="go sm grey" data-wed="${i}">EDIT</button></td></tr>`).join('') + '</tbody></table>' : '<p class="small">None yet.</p>';
+    document.querySelectorAll('[data-wed]').forEach(b => b.onclick = () => openEd(WA[Number(b.dataset.wed)], { slug: 'write_in', name: 'Write-in' }, false));
     const paid = s.players.filter(p => p.paid).length;
     $('pl-sub').textContent = `${s.players.length} CEMETERIES · ${paid} PAID · $${paid * 20} IN THE POT`;
     $('pl').innerHTML = '<table><thead><tr><th>PAID</th><th>CEMETERY</th><th>NAME</th><th class="hide-sm">EMAIL</th><th class="hide-sm">PHONE</th><th>WRITE-IN</th><th class="num">PICKS</th><th></th></tr></thead><tbody>' +
@@ -176,7 +185,7 @@
   }
 
 
-  let BX = [], ED = null, SB = [];
+  let BX = [], ED = null, SB = [], WA = [];
   async function loadBoxes() {
     const r = await api('boxes'); if (!r.success) return;
     BX = r.boxes; SB = r.standby || [];
@@ -185,7 +194,13 @@
       b.options.map((o, oi) => `<tr><td><b>${esc(o.name)}</b><br><span class="small">${esc(o.dob || '?')}${o.photo ? ' · 📷 photo link' : ''} · ${esc(o.details || '')}</span></td><td class="row">` +
         (r.open ? '' : `<button type="button" class="go sm grey" data-ed="${bi},${oi}">EDIT</button><button type="button" class="go sm" data-sw="${bi},${oi}">REPLACE</button>`) + '</td></tr>').join('') + '</tbody></table></details>').join('');
     document.querySelectorAll('[data-ed],[data-sw]').forEach(btn => btn.onclick = () => {
-      const [bi, oi] = (btn.dataset.ed || btn.dataset.sw).split(',').map(Number), b = BX[bi], o = b.options[oi], swap = !!btn.dataset.sw;
+      const [bi, oi] = (btn.dataset.ed || btn.dataset.sw).split(',').map(Number), b = BX[bi], o = b.options[oi];
+      openEd(o, b, !!btn.dataset.sw);
+    });
+  }
+  // One editor, shown under the list it was opened from (boxes or approved write-ins).
+  function openEd(o, b, swap) {
+      $(b.slug === 'write_in' ? 'wi-ed' : 'bx-ed').appendChild($('ed'));
       ED = { swap, slug: b.slug, name: o.name };
       $('ed').hidden = false; $('ed-msg').textContent = '';
       $('ed-title').textContent = swap ? `Replace ${o.name} in ${b.name} with:` : `Edit ${o.name} (${b.name})`;
@@ -198,7 +213,6 @@
       $('ed-sb').innerHTML = '<option value="">— Pick from standby list (optional) —</option>' + sb.map((x, i) => `<option value="${i}">${esc(x.name)} (born ${esc(x.dob)}) — ${esc(x.details)}</option>`).join('');
       $('ed-sb').onchange = () => { const x = sb[Number($('ed-sb').value)]; if (!x) return; $('ed-name').value = x.name; $('ed-dob').value = x.dob; $('ed-wiki').value = x.wiki || ''; $('ed-notes').value = x.details || ''; $('ed-black').checked = !!x.black; };
       $('ed').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
   }
   $('ed-cancel').onclick = () => { $('ed').hidden = true; ED = null; };
   $('ed-save').onclick = async () => {
@@ -208,7 +222,7 @@
     else body.name = ED.name;
     const r = await api(ED.swap ? 'swap' : 'editceleb', body);
     say('ed-msg', r.success ? 'Saved.' : (r.error || 'Failed.'), r.success);
-    if (r.success) { $('ed').hidden = true; ED = null; loadBoxes(); }
+    if (r.success) { $('ed').hidden = true; ED = null; load(); }
   };
   async function load() {
     const s = await api('state');
@@ -224,6 +238,6 @@
   if (PW) load();
 })();
 </script>
-<script src="../shared/version.js?v=26" defer></script>
+<script src="../shared/version.js?v=27" defer></script>
 </body>
 </html>
