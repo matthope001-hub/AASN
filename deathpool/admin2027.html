@@ -106,6 +106,7 @@
 </main>
 
 <script src="../shared/config.js"></script>
+<script src="wikisearch.js?v=1"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -134,8 +135,9 @@
     const wi = s.players.filter(p => p.write_in && (p.write_in_status || 'pending') === 'pending');
     $('wi').innerHTML = wi.length ? '<table><thead><tr><th>CEMETERY</th><th>WRITE-IN</th><th></th></tr></thead><tbody>' + wi.map(p =>
       `<tr><td>${esc(p.cemetery)}</td><td><b>${esc(p.write_in)}</b> <a class="small" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(p.write_in)}">Wikipedia</a></td>` +
-      `<td class="row"><button type="button" class="go sm" data-ok="${p.id}">APPROVE</button><button type="button" class="go sm grey" data-no="${p.id}">REJECT</button></td></tr>`).join('') + '</tbody></table>'
+      `<td class="row"><button type="button" class="go sm" data-ok="${p.id}">APPROVE</button><button type="button" class="go sm grey" data-no="${p.id}">REJECT</button></td></tr><tr><td colspan="3" id="ws-${p.id}"><span class="small">Searching Wikipedia…</span></td></tr>`).join('') + '</tbody></table>'
       : '<p class="small">Nothing to approve.</p>';
+    wi.forEach(suggest);
     WA = s.writeIns || [];
     $('wa').innerHTML = WA.length ? '<table><tbody>' + WA.map((o, i) => `<tr><td><b>${esc(o.name)}</b><br><span class="small">${esc(o.dob || 'No birth date')} · ${o.wiki ? `<a href="${esc(o.wiki)}" target="_blank" rel="noopener">Wikipedia</a>` : 'No wiki link'}${o.photo ? ' · 📷 photo link' : ''}</span></td>` +
       `<td class="row"><button type="button" class="go sm grey" data-wed="${i}">EDIT</button></td></tr>`).join('') + '</tbody></table>' : '<p class="small">None yet.</p>';
@@ -169,13 +171,37 @@
     document.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
       // Approving needs the birth date (for scoring) and ideally the Wikipedia link (death watch + photo).
       const dob = prompt('Birth date (YYYY-MM-DD):'); if (dob === null) return;
-      const wiki = prompt('Wikipedia link (https://en.wikipedia.org/wiki/...):') ?? ''; 
-      const black = confirm('Is this celebrity Black? (for the Black History Month bonus)\nOK = yes, Cancel = no');
-      const r = await api('writein', { id: b.dataset.ok, status: 'approved', dob: dob.trim(), wiki: wiki.trim(), black });
-      if (!r.success) alert(r.error || 'Could not approve.');
-      load();
+      const wiki = prompt('Wikipedia link (https://en.wikipedia.org/wiki/...):') ?? '';
+      approve(b.dataset.ok, dob, wiki);
     });
     document.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { const note = prompt('Reason (sent to the player, optional):') ?? null; if (note === null) return; await api('writein', { id: b.dataset.no, status: 'rejected', note }); load(); });
+  }
+
+  // Wikipedia matches for a waiting write-in: one tap approves with the link and birth date filled in.
+  async function suggest(p) {
+    const put = h => { const el = $('ws-' + p.id); if (el) el.innerHTML = h; return el; };
+    let list;
+    try {
+      list = await dpWiki.find(p.write_in, 3);
+      await Promise.all(list.map(async m => { m.dob = m.dob || await dpWiki.born(m.qid).catch(() => ''); }));
+    } catch (e) { put('<span class="small">Could not reach Wikipedia. Use APPROVE to enter the details yourself.</span>'); return; }
+    const el = put(list.length ? '<p class="small">Suggested matches (living people):</p>' + list.map((m, i) =>
+      `<div class="row" style="flex-wrap:nowrap;margin-top:8px">${m.photo ? `<img src="${esc(m.photo)}" alt="" referrerpolicy="no-referrer" style="width:44px;height:52px;object-fit:cover;object-position:top;border-radius:4px;flex:none">` : ''}` +
+      `<div style="flex:1;min-width:0"><a href="${esc(m.url)}" target="_blank" rel="noopener"><b>${esc(m.title)}</b></a><br><span class="small">${esc(m.desc)}${m.desc ? ' · ' : ''}${m.dob ? 'Born ' + esc(m.dob) : 'No exact birth date'}</span></div>` +
+      `<button type="button" class="go sm" data-use="${i}">USE THIS</button></div>`).join('')
+      : '<span class="small">No living match on Wikipedia. Check the spelling, or that they haven’t died.</span>');
+    if (el) el.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
+      const m = list[+b.dataset.use];
+      const dob = m.dob || prompt('Wikipedia has no exact birth date for ' + m.title + '. Enter it (YYYY-MM-DD):'); if (!dob) return;
+      if (!confirm(`Approve "${p.write_in}" for ${p.cemetery}?\n\n${m.title}\nBorn ${dob.trim()}\n${m.url}\n\nThe player gets an email.`)) return;
+      approve(p.id, dob, m.url);
+    });
+  }
+  async function approve(id, dob, wiki) {
+    const black = confirm('Is this celebrity Black? (for the Black History Month bonus)\nOK = yes, Cancel = no');
+    const r = await api('writein', { id, status: 'approved', dob: dob.trim(), wiki: wiki.trim(), black });
+    if (!r.success) alert(r.error || 'Could not approve.');
+    load();
   }
 
   async function record(celeb, dod) {
@@ -239,6 +265,6 @@
   if (PW) load();
 })();
 </script>
-<script src="../shared/version.js?v=29" defer></script>
+<script src="../shared/version.js?v=30" defer></script>
 </body>
 </html>

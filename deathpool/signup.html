@@ -74,6 +74,11 @@
   .flip span { width: 28px; height: 28px; border-radius: 50%; background: #0B0D10cc; border: 1px solid #ffffff26; display: flex; align-items: center; justify-content: center; }
 
   /* Write-in step */
+  .ws { display: grid; gap: 8px; margin-top: 10px; }
+  .ws-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--border-2); border-radius: 6px; }
+  .ws-row button { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; background: none; border: 0; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+  .ws-row img, .ws-row i { flex: none; width: 40px; height: 44px; object-fit: cover; object-position: top; border-radius: 4px; background: #323A43; }
+  .ws-row b, .ws-row small { display: block; } .ws-row small { color: var(--dim); font-size: 13px; } .ws-row a { color: var(--g); font-size: 13px; padding: 12px 0; }
   .wi { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); padding: 16px 0 24px; }
   .wi .slab { width: min(260px, 100%); }
   .wi .pend { position: absolute; inset: 0; background: #12161B; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; }
@@ -176,9 +181,10 @@
 <footer class="wrap ftr"><span>DEATH POOL 2027 · AN AASN POOL</span></footer>
 
 <script src="../shared/config.js"></script>
+<script src="wikisearch.js?v=1"></script>
 <script src="../shared/auth.js?v=4"></script>
 <script src="list2027.js?v=7" defer></script>
-<script src="../shared/version.js?v=29" defer></script>
+<script src="../shared/version.js?v=30" defer></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -271,7 +277,25 @@
     return `<div class="wi"><div class="slab${v ? (st === 'rejected' ? ' dead' : st === 'approved' ? ' sel' : ' wip') : ''}"><div class="lbl"><div style="flex:1;min-width:0"><p class="tp">${esc(tp)}</p>` +
       `<p class="nm lnm">${esc(v || 'Your write-in')}</p></div><p class="nm lag">—<small>Age</small></p></div><div class="win"><div class="pend">${body}</div></div></div>` +
       `<div class="panel"><h2>CELEBRITY WRITE-IN <small>OPTIONAL</small></h2><p class="note">Any living celebrity under 100 on Jan 1, 2027 who isn't already in a box. It stays pending until Matt approves it.</p>` +
-      `<div class="row" style="margin-top:10px"><input type="text" id="writein" maxlength="80" placeholder="Celebrity name" value="${esc(v)}"${canEdit() ? '' : ' disabled'}></div></div></div>`;
+      `<div class="row" style="margin-top:10px"><input type="text" id="writein" maxlength="80" placeholder="Celebrity name" value="${esc(v)}"${canEdit() ? '' : ' disabled'} autocomplete="off"></div><div class="ws" id="ws" aria-live="polite"></div></div></div>`;
+  }
+
+  // Wikipedia suggestions while typing a write-in. Picking one fills in the exact name; typing your own still works.
+  let wsTimer = 0;
+  function suggest(q) {
+    clearTimeout(wsTimer);
+    const box = $('ws'); if (!box) return;
+    if (q.trim().length < 3) { box.innerHTML = ''; return; }
+    wsTimer = setTimeout(async () => {
+      let list = null;
+      try { list = await dpWiki.find(q, 5); } catch { /* Wikipedia unreachable: typing still works */ }
+      const el = $('ws'); if (!el || !list || (P.writeIn || '') !== q) return;
+      el.innerHTML = list.length ? '<p class="note" style="margin:0">Is it one of these? Tap to use the name.</p>' + list.map((s, i) =>
+        `<div class="ws-row"><button type="button" data-ws="${i}">${s.photo ? `<img src="${esc(s.photo)}" alt="" referrerpolicy="no-referrer">` : '<i></i>'}<span style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.desc)}</small></span></button>` +
+        `<a href="${esc(s.url)}" target="_blank" rel="noopener">Wikipedia</a></div>`).join('')
+        : '<p class="note" style="margin:0">No living person by that name found on Wikipedia. You can still submit it.</p>';
+      el.querySelectorAll('[data-ws]').forEach(b => b.onclick = () => { P.writeIn = list[+b.dataset.ws].title.slice(0, 80); draw(); msg('Write-in set to ' + P.writeIn + '. Save your picks to submit it.', 'ok'); });
+    }, 350);
   }
 
   function draw() {
@@ -289,7 +313,7 @@
     $('cur').textContent = last ? (P.writeIn || 'None') : isRow(b) ? ((P.death_row || []).filter(Boolean).join(', ') || 'None yet') : (P[b.slug] || 'None yet');
     $('prev').disabled = step === 0;
     $('next').textContent = last ? 'Save my picks' : step === n - 1 ? 'Write-in' : 'Next box';
-    if (last) { const w = $('writein'); if (w) w.oninput = () => { P.writeIn = w.value; $('cur').textContent = w.value || 'None'; }; }
+    if (last) { const w = $('writein'); if (w) w.oninput = () => { P.writeIn = w.value; $('cur').textContent = w.value || 'None'; suggest(w.value); }; }
     else loadPhotos(b);
   }
 
