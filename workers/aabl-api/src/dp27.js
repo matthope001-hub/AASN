@@ -185,9 +185,9 @@ async function save(env, deps, body) {
   const writeIn = String(body.writeIn || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (writeIn) {
     // Only names in a box count: approved write-ins are in celebs too, and may be reused by anyone.
-    const pool = (await DB.prepare('SELECT DISTINCT celeb AS name FROM category_options').all()).results;
+    const pool = (await DB.prepare('SELECT o.celeb AS name, c.name AS box FROM category_options o LEFT JOIN categories c ON c.slug = o.slug').all()).results;
     const inPool = pool.find(c => dpSimilar(c.name, writeIn));
-    if (inPool) return { success: false, error: `"${writeIn}" matches ${inPool.name}, who is already in a box, so they can't be your write-in. Pick someone else, or check the spelling.` };
+    if (inPool) return { success: false, error: `"${writeIn}" matches ${inPool.name}, who is already in the ${inPool.box ? `"${inPool.box}" box` : 'pool'}, so they can't be your write-in. Pick someone else, or check the spelling.` };
   }
   let wStatus = '';
   if (writeIn) wStatus = existing && (existing.write_in || '').toLowerCase() === writeIn.toLowerCase() && existing.write_in_status !== 'rejected' ? existing.write_in_status || 'pending' : 'pending';
