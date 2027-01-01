@@ -184,7 +184,8 @@ async function save(env, deps, body) {
   // Optional write-in: not already in the pool; pending until the commissioner approves it.
   const writeIn = String(body.writeIn || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (writeIn) {
-    const pool = (await DB.prepare('SELECT name FROM celebs').all()).results;
+    // Only names in a box count: approved write-ins are in celebs too, and may be reused by anyone.
+    const pool = (await DB.prepare('SELECT DISTINCT celeb AS name FROM category_options').all()).results;
     const inPool = pool.find(c => dpSimilar(c.name, writeIn));
     if (inPool) return { success: false, error: `"${writeIn}" matches ${inPool.name}, who is already in a box, so they can't be your write-in. Pick someone else, or check the spelling.` };
   }
